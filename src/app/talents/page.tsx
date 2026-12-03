@@ -1,0 +1,54 @@
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import { Section, EmptyState } from "@/components/Section";
+
+export default function Talents() {
+  return (
+    <>
+      <Header />
+      <main className="w pg">
+        <div className="meta">
+          <b>Révélations</b>
+        </div>
+        <h1 className="hd pt" style={{ margin: "12px 0 20px" }}>
+          Talents
+        </h1>
+        <p style={{ color: "#A7B4C5", fontSize: 19, maxWidth: 620, margin: "0 0 48px" }}>
+          Keckson Media révèle la jeune scène guinéenne.
+        </p>
+        <EmptyState title="Aucun talent pour le moment" text="Les talents seront présentés ici très bientôt." />
+
+        <Section kicker="Rejoindre" title="Soumettre un talent">
+          <div className="fm">
+            <div>
+              <label htmlFor="f1">Nom d'artiste</label>
+              <input id="f1" type="text" disabled />
+            </div>
+            <div>
+              <label htmlFor="f2">Ville</label>
+              <input id="f2" type="text" disabled />
+            </div>
+            <div>
+              <label htmlFor="f3">Style musical</label>
+              <input id="f3" type="text" disabled />
+            </div>
+            <div>
+              <label htmlFor="f4">Lien YouTube ou Spotify</label>
+              <input id="f4" type="text" disabled />
+            </div>
+            <div className="full">
+              <label htmlFor="f5">Présentation</label>
+              <textarea id="f5" rows={4} disabled />
+            </div>
+            <div className="full">
+              <span className="btn" style={{ opacity: 0.6, pointerEvents: "none" }}>
+                Formulaire bientôt ouvert
+              </span>
+            </div>
+          </div>
+        </Section>
+      </main>
+      <Footer />
+    </>
+  );
+}

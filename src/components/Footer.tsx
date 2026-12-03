@@ -1,0 +1,55 @@
+import Link from "next/link";
+
+export default function Footer() {
+  return (
+    <footer className="ft">
+      <div className="w">
+        <div className="fg">
+          <div>
+            <span className="fl" role="img" aria-label="Logo Keckson Media" />
+            <div className="hd" style={{ fontSize: 22 }}>
+              La voix de la culture.
+              <br />
+              1er sur les news.
+            </div>
+          </div>
+          <div>
+            <h4>Rubriques</h4>
+            <ul>
+              <li><Link href="/actualites">Actualités</Link></li>
+              <li><Link href="/actualites?categorie=culture">Culture</Link></li>
+              <li><Link href="/actualites?categorie=sport">Sport</Link></li>
+              <li><Link href="/talents">Talents</Link></li>
+              <li><Link href="/agenda">Programmes TV</Link></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Émissions</h4>
+            <ul>
+              <li><Link href="/rencontre">Rencontre</Link></li>
+              <li><Link href="/hit10">Hit 10</Link></li>
+              <li><Link href="/podcasts">Podcasts</Link></li>
+              <li><a href="https://www.youtube.com/@keckson_media/live" target="_blank" rel="noopener noreferrer">Directs</a></li>
+              <li><Link href="/talents#soumettre">Soumettre un talent</Link></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Suivre</h4>
+            <ul>
+              <li><a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer">Facebook</a></li>
+              <li><a href="https://www.youtube.com/@keckson_media" target="_blank" rel="noopener noreferrer">YouTube</a></li>
+              <li><Link href="/contact">Contact</Link></li>
+              <li><Link href="/publicite">Publicité et partenariats</Link></li>
+            </ul>
+          </div>
+        </div>
+        <div className="cp">
+          <span>© {new Date().getFullYear()} Keckson Media</span>
+          <span>
+            <Link href="/mentions-legales">Mentions légales</Link> · <Link href="/confidentialite">Confidentialité</Link>
+          </span>
+        </div>
+      </div>
+    </footer>
+  );
+}
