@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Keckson Media — Accueil</title>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&amp;family=DM+Sans:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0}
+.p{--bg:#07111D;--sf:#101E30;--tx:#F4F7FA;--gr:#A7B4C5;--bl:#102D9B;--tu:#18BDA5;--ln:#1d3049;background:var(--bg);color:var(--tx);font-family:'DM Sans',system-ui,sans-serif;font-size:16px;line-height:1.5}
+.p *{box-sizing:border-box}
+.p a{color:inherit;text-decoration:none}
+.p a:hover{color:var(--tu)}
+.hd{font-family:Anton,Impact,sans-serif;letter-spacing:.01em;line-height:1;margin:0;font-weight:400;text-transform:uppercase}
+.w{max-width:1280px;margin:0 auto;padding:0 32px}
+.bar{display:flex;align-items:center;gap:32px;height:80px;border-bottom:1px solid var(--ln)}
+.mono{width:52px;height:52px;border-radius:12px;background:#fff url(./assets/52849856c7c0133042a4629e3b24ae95.jpg) 49% 26%/173% no-repeat;flex:none}
+.brand{display:flex;align-items:center;gap:12px;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:24px;letter-spacing:.06em}
+.nav{display:flex;gap:24px;font-size:15px;font-weight:500;color:var(--gr);flex:1;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 22px;border-radius:999px;background:var(--tu);color:var(--bg);font-weight:600;border:0;font-size:15px;cursor:pointer;font-family:inherit}
+.btn:hover{color:var(--bg);background:#4fd3bf}
+.ghost{background:transparent;color:var(--tx);border:1px solid #2c4463}
+.ghost:hover{background:transparent;color:var(--tu);border-color:var(--tu)}
+.ic{width:44px;height:44px;border-radius:50%;border:1px solid #2c4463;background:transparent;color:var(--tx);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.live{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--tu);color:var(--tu);font-weight:600;font-size:14px;letter-spacing:.08em}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--tu)}
+.hero{position:relative;overflow:hidden;background:radial-gradient(900px 520px at 85% 20%,rgba(24,189,165,.28),transparent 60%),radial-gradient(700px 500px at 10% 100%,rgba(16,45,155,.55),transparent 65%),var(--bg)}
+.hero .w{position:relative;z-index:1;display:grid;grid-template-columns:1.25fr .75fr;gap:48px;align-items:end;padding-top:72px;padding-bottom:64px;min-height:620px}
+.kick{display:flex;gap:16px;align-items:center;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--gr);font-weight:600}
+.tag{color:var(--bg);background:var(--tu);padding:4px 10px;border-radius:4px;letter-spacing:.12em}
+.hero h1{font-size:120px;margin:20px 0 24px;max-width:820px}
+.hero p{color:var(--gr);font-size:19px;max-width:620px;margin:0 0 32px}
+.vid{overflow:hidden;aspect-ratio:4/5;border-radius:20px;background:linear-gradient(160deg,#16356f,#0d5b5c 70%,#0b1c2e);position:relative;display:flex;align-items:center;justify-content:center;border:1px solid #28466b}
+.play{position:relative;width:92px;height:92px;border-radius:50%;background:rgba(244,247,250,.12);border:2px solid var(--tx);display:flex;align-items:center;justify-content:center}
+.cap{position:absolute;left:16px;bottom:14px;font-size:12px;color:var(--gr);letter-spacing:.08em;text-transform:uppercase}
+.vid::before{content:"";position:absolute;width:340px;height:340px;border-radius:50%;border:1px solid rgba(24,189,165,.4);box-shadow:0 0 0 50px rgba(24,189,165,.06),0 0 0 100px rgba(24,189,165,.04)}.hero::after{content:"KECKSON";position:absolute;left:-10px;bottom:-70px;font-family:Anton,Impact,sans-serif;font-size:340px;line-height:1;color:transparent;-webkit-text-stroke:2px rgba(24,189,165,.2);pointer-events:none;white-space:nowrap}.sl{display:flex;gap:10px;align-items:center;margin-top:36px}
+.sl i{width:36px;height:4px;border-radius:2px;background:#2c4463}
+.sl i.on{background:var(--tu);width:64px}
+.tick{background:var(--sf);border-top:1px solid var(--ln);border-bottom:1px solid var(--ln);overflow:hidden;display:flex;align-items:center;height:56px}
+.tick b{flex:none;background:var(--tu);color:var(--bg);height:100%;display:flex;align-items:center;padding:0 24px;font-family:Anton,Impact,sans-serif;letter-spacing:.1em;font-size:17px}
+.run{display:flex;gap:56px;white-space:nowrap;padding-left:32px;animation:mq 40s linear infinite;color:var(--gr);font-size:15px}
+@keyframes mq{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.run{animation:none}}
+.sec{padding:96px 0 0}
+.sh{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:36px;border-bottom:1px solid var(--ln);padding-bottom:20px}
+.sh h2{font-size:64px}
+.sh span{color:var(--tu);font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;display:block;margin-bottom:8px}
+.more{color:var(--tu);font-weight:600;font-size:15px}
+.ph{background:linear-gradient(135deg,#12264a,#0f4a58);border-radius:14px;position:relative;overflow:hidden;border:1px solid #1b3556}
+.ph em{position:absolute;left:14px;bottom:10px;font-style:normal;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--gr)}
+.news{display:grid;grid-template-columns:1.6fr 1fr 1fr;grid-template-rows:auto auto;gap:24px}
+.big{grid-row:span 2}
+.big .ph{height:420px}
+.big h3{font-size:52px;margin:20px 0 10px}
+.card .ph{height:190px}
+.card h3{font-size:30px;margin:16px 0 8px}
+.meta{font-size:13px;color:var(--gr);letter-spacing:.06em;text-transform:uppercase}
+.meta b{color:var(--tu);font-weight:600}
+.rc{display:grid;grid-template-columns:1.2fr 1fr;gap:48px;background:var(--sf);border-radius:24px;padding:40px;border:1px solid var(--ln)}
+.rc .ph{aspect-ratio:16/9;height:auto}
+.rc h3{font-size:68px;margin:14px 0 16px}
+.rc p{color:var(--gr);margin:0 0 28px}
+.hit{display:grid;grid-template-columns:1fr 1.2fr;gap:64px}
+.row{display:flex;align-items:center;gap:24px;padding:18px 0;border-bottom:1px solid var(--ln)}
+.n{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:64px;width:84px;flex:none;line-height:1;color:transparent;-webkit-text-stroke:1.5px #5b7396}
+.row:first-child .n{color:var(--tu);-webkit-text-stroke:0;font-size:72px}
+.row .t{font-family:Anton,Impact,sans-serif;font-size:26px;letter-spacing:.02em;text-transform:uppercase}
+.row .s{color:var(--gr);font-size:14px}
+.hit .lead h2{font-size:140px;margin:12px 0 20px}
+.hit .lead p{color:var(--gr);max-width:420px;margin:0 0 28px}
+.tl{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.tl .ph{aspect-ratio:3/4}
+.tl h3{font-size:26px;margin:14px 0 4px}
+.pd{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:24px}
+.pd .ph{height:260px}
+.pd .l{display:flex;gap:8px;align-items:center;position:absolute;top:14px;left:14px;background:var(--tu);color:var(--bg);font-size:12px;font-weight:600;letter-spacing:.1em;padding:4px 10px;border-radius:4px}
+.pd .l i{width:6px;height:6px;border-radius:50%;background:var(--bg)}
+.ad{margin-top:96px;border:1px dashed #35527a;border-radius:16px;height:120px;display:flex;align-items:center;justify-content:center;color:var(--gr);font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+.ft{margin-top:96px;background:var(--sf);border-top:1px solid var(--ln);padding:64px 0 32px}
+.fg{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:48px}
+.fg h4{margin:0 0 16px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--gr)}
+.fg li{list-style:none;margin:0 0 10px}
+.fg ul{margin:0;padding:0}
+.fl{display:block;width:210px;height:200px;border-radius:14px;background:#fff url(./assets/52849856c7c0133042a4629e3b24ae95.jpg) center/contain no-repeat;margin-bottom:18px}
+.cp{margin-top:48px;padding-top:24px;border-top:1px solid var(--ln);color:var(--gr);font-size:13px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.pg{padding-top:72px}.pt{font-size:120px}.art{max-width:760px;margin:0 auto}.art p{font-size:19px;color:#d3dbe5;margin:0 0 24px;line-height:1.7}.q{font-family:Anton,Impact,sans-serif;font-size:48px;line-height:1.1;color:var(--tu);border-top:1px solid var(--ln);border-bottom:1px solid var(--ln);padding:32px 0;margin:40px 0;text-transform:uppercase}.shr{display:flex;gap:12px;flex-wrap:wrap}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:40px 24px}.fm{display:grid;grid-template-columns:1fr 1fr;gap:20px;background:var(--sf);border:1px solid var(--ln);border-radius:24px;padding:40px}.fm label{display:block;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--gr);margin-bottom:8px}.fm input,.fm textarea{width:100%;min-height:48px;background:var(--bg);border:1px solid #2c4463;border-radius:10px;color:var(--tx);padding:12px 14px;font:inherit}.fm .full{grid-column:1/-1}.pg+.ft,.p>.ft{margin-top:96px}
+@media (max-width:900px){
+.w{padding:0 20px}
+.bar{height:68px;gap:12px}.nav{display:none}.mono{width:44px;height:44px}
+.hero .w{grid-template-columns:1fr;min-height:0;padding-top:40px;padding-bottom:40px}
+.hero::after{font-size:150px;bottom:-24px}.hero h1{font-size:64px}.vid{aspect-ratio:16/10}
+.sec{padding-top:64px}.sh h2{font-size:44px}
+.news,.rc,.hit,.pd,.fg{grid-template-columns:1fr}
+.big{grid-row:auto}.big .ph{height:260px}.big h3{font-size:36px}
+.rc{padding:24px}.rc h3{font-size:42px}
+.tl{grid-template-columns:repeat(2,1fr)}.g3,.fm{grid-template-columns:1fr}.pt{font-size:68px}.q{font-size:30px}.pg{padding-top:40px}.fm{padding:24px}
+.hit{gap:36px}.hit .lead h2{font-size:84px}.n{font-size:48px;width:64px}
+}
+</style>
+</helmet>
+<div class="p">
+<header class="w bar">
+<a class="brand" href="#" onClick="{{ goHome }}"><span class="mono" role="img" aria-label="Logo Keckson Media"></span>KECKSON MEDIA</a>
+<nav class="nav" aria-label="Rubriques"><a href="#" onClick="{{ goHome }}">Accueil</a><a href="#" onClick="{{ goArticle }}">Actualités</a><a href="#" onClick="{{ goRencontre }}">Rencontre</a><a href="#" onClick="{{ goHit }}">Hit 10</a><a href="#" onClick="{{ goTalents }}">Talents</a></nav>
+<button class="ic" aria-label="Rechercher"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></button>
+<a class="live" href="#"><span class="dot"></span>LIVE</a>
+<button class="ic" aria-label="Ouvrir le menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path></svg></button>
+</header>
+
+<sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+<section class="hero">
+<div class="w">
+<div>
+<div class="kick"><span class="tag">Rencontre</span><span>[Date]</span><span>Par [Auteur]</span></div>
+<h1 class="hd">[Titre imposant de la une]</h1>
+<p>[Chapeau de deux lignes qui donne envie de lire ou de regarder.]</p>
+<a class="btn" href="#" onClick="{{ goArticle }}">Lire l'article</a>
+<div class="sl" aria-label="Navigation du slider"><i class="on"></i><i></i><i></i><i></i></div>
+</div>
+<div class="vid"><div class="play"><svg width="34" height="34" viewBox="0 0 24 24" fill="#F4F7FA" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></div><span class="cap">Vidéo à la une</span></div>
+</div>
+</section>
+
+<div class="tick"><b>DERNIÈRE MINUTE</b><div class="run"><span>[Actualité 1]</span><span>[Actualité 2]</span><span>[Actualité 3]</span><span>[Actualité 4]</span><span>[Actualité 5]</span><span>[Actualité 1]</span><span>[Actualité 2]</span><span>[Actualité 3]</span><span>[Actualité 4]</span><span>[Actualité 5]</span></div></div>
+
+<main class="w">
+<section class="sec">
+<div class="sh"><div><span>À la une</span><h2 class="hd">Actualités</h2></div><a class="more" href="#">Toutes les actualités</a></div>
+<div class="news">
+<article class="big"><div class="ph"><em>Photo</em></div><div class="meta" style="margin-top:20px"><b>Culture</b> · [Date]</div><h3 class="hd">[Titre de l'actualité principale]</h3><p style="color:#A7B4C5;margin:0">[Résumé en deux lignes.]</p></article>
+<article class="card"><div class="ph"><em>Photo</em></div><div class="meta" style="margin-top:16px"><b>Sport</b> · [Date]</div><h3 class="hd">[Titre secondaire]</h3></article>
+<article class="card"><div class="ph"><em>Photo</em></div><div class="meta" style="margin-top:16px"><b>Musique</b> · [Date]</div><h3 class="hd">[Titre secondaire]</h3></article>
+<article class="card"><div class="ph"><em>Photo</em></div><div class="meta" style="margin-top:16px"><b>Société</b> · [Date]</div><h3 class="hd">[Titre secondaire]</h3></article>
+<article class="card"><div class="ph"><em>Photo</em></div><div class="meta" style="margin-top:16px"><b>Talents</b> · [Date]</div><h3 class="hd">[Titre secondaire]</h3></article>
+</div>
+</section>
+
+<section class="sec">
+<div class="sh"><div><span>L'émission</span><h2 class="hd">Rencontre</h2></div><a class="more" href="#">Voir toutes les rencontres</a></div>
+<div class="rc">
+<div class="ph"><em>Vidéo YouTube de l'invité</em></div>
+<div style="display:flex;flex-direction:column;justify-content:center"><div class="meta"><b>Dernière rencontre</b> · [Date]</div><h3 class="hd">[Nom de l'invité]</h3><p>[Présentation de l'invité et du sujet de l'interview en trois lignes.]</p><div><a class="btn" href="#" onClick="{{ goRencontre }}">Regarder l'interview</a></div></div>
+</div>
+</section>
+
+<section class="sec">
+<div class="hit">
+<div class="lead"><div class="meta"><b>Classement mensuel</b></div><h2 class="hd">Hit 10</h2><p>Les dix titres qui font vibrer la Guinée ce mois-ci. [Mois et année du classement.]</p><a class="btn ghost" href="#" onClick="{{ goHit }}">Anciens classements</a></div>
+<div>
+<div class="row"><span class="n">1</span><div><div class="t">[Titre du morceau]</div><div class="s">[Artiste]</div></div></div>
+<div class="row"><span class="n">2</span><div><div class="t">[Titre du morceau]</div><div class="s">[Artiste]</div></div></div>
+<div class="row"><span class="n">3</span><div><div class="t">[Titre du morceau]</div><div class="s">[Artiste]</div></div></div>
+<div class="row"><span class="n">4</span><div><div class="t">[Titre du morceau]</div><div class="s">[Artiste]</div></div></div>
+<div class="row"><span class="n">5</span><div><div class="t">[Titre du morceau]</div><div class="s">[Artiste]</div></div></div>
+<div style="padding-top:18px"><a class="more" href="#">Voir le classement complet</a></div>
+</div>
+</div>
+</section>
+
+<section class="sec">
+<div class="sh"><div><span>Révélations</span><h2 class="hd">Talents</h2></div><a class="more" href="#">Découvrir les talents</a></div>
+<div class="tl">
+<article><div class="ph"><em>Portrait</em></div><h3 class="hd">[Nom de l'artiste]</h3><div class="meta">[Style]</div></article>
+<article><div class="ph"><em>Portrait</em></div><h3 class="hd">[Nom de l'artiste]</h3><div class="meta">[Style]</div></article>
+<article><div class="ph"><em>Portrait</em></div><h3 class="hd">[Nom de l'artiste]</h3><div class="meta">[Style]</div></article>
+<article><div class="ph"><em>Portrait</em></div><h3 class="hd">[Nom de l'artiste]</h3><div class="meta">[Style]</div></article>
+</div>
+<div style="margin-top:32px"><a class="btn ghost" href="#" onClick="{{ goTalents }}">Soumettre un talent</a></div>
+</section>
+
+<section class="sec">
+<div class="sh"><div><span>Écouter et regarder</span><h2 class="hd">Podcasts et directs</h2></div><a class="more" href="#">Tout voir</a></div>
+<div class="pd">
+<article><div class="ph"><span class="l"><i></i>LIVE</span><em>Direct en cours</em></div><h3 class="hd" style="font-size:22px;margin:16px 0 0">[Titre du direct]</h3></article>
+<article><div class="ph"><em>Podcast</em></div><h3 class="hd" style="font-size:20px;margin:16px 0 0">[Titre du podcast]</h3></article>
+<article><div class="ph"><em>Podcast</em></div><h3 class="hd" style="font-size:20px;margin:16px 0 0">[Titre du podcast]</h3></article>
+</div>
+</section>
+
+<div class="ad">Espace partenaire</div>
+</main>
+</sc-if>
+
+<sc-if value="{{ isArticle }}" hint-placeholder-val="{{ false }}">
+<main class="w pg">
+<div class="kick"><span class="tag">Culture</span><span>[Date]</span><span>Par [Auteur]</span></div>
+<h1 class="hd pt" style="margin:20px 0 32px;max-width:1000px">[Titre de l'article, deux lignes maximum]</h1>
+<div class="ph" style="height:560px"><em>Photo principale</em></div>
+<div class="art" style="padding-top:56px">
+<p><b style="color:#F4F7FA">[Chapeau : l'essentiel de l'article en deux phrases.]</b></p>
+<p>[Premier paragraphe de l'article.]</p>
+<p>[Deuxième paragraphe de l'article.]</p>
+<div class="q">[Citation forte tirée de l'article]</div>
+<p>[Troisième paragraphe de l'article.]</p>
+<div class="shr"><a class="btn" href="#">Partager sur WhatsApp</a><a class="btn ghost" href="#">Facebook</a><a class="btn ghost" href="#">Copier le lien</a></div>
+</div>
+<section class="sec"><div class="sh"><div><span>Continuer</span><h2 class="hd">À lire aussi</h2></div></div>
+<div class="g3">
+<article class="card"><div class="ph"><em>Photo</em></div><div class="meta" style="margin-top:16px"><b>Sport</b> · [Date]</div><h3 class="hd">[Titre]</h3></article>
+<article class="card"><div class="ph"><em>Photo</em></div><div class="meta" style="margin-top:16px"><b>Musique</b> · [Date]</div><h3 class="hd">[Titre]</h3></article>
+<article class="card"><div class="ph"><em>Photo</em></div><div class="meta" style="margin-top:16px"><b>Talents</b> · [Date]</div><h3 class="hd">[Titre]</h3></article>
+</div></section>
+</main>
+</sc-if>
+
+<sc-if value="{{ isRencontre }}" hint-placeholder-val="{{ false }}">
+<main class="w pg">
+<div class="meta"><b>L'émission</b></div>
+<h1 class="hd pt" style="margin:12px 0 20px">Rencontre</h1>
+<p style="color:#A7B4C5;font-size:19px;max-width:620px;margin:0 0 48px">[Une phrase qui présente l'émission et son concept.]</p>
+<div class="rc"><div class="ph"><em>Vidéo YouTube de l'invité</em></div><div style="display:flex;flex-direction:column;justify-content:center"><div class="meta"><b>Dernière rencontre</b> · [Date]</div><h3 class="hd">[Nom de l'invité]</h3><p>[Présentation de l'invité et du sujet en trois lignes.]</p><div><a class="btn" href="#">Regarder sur YouTube</a></div></div></div>
+<section class="sec"><div class="sh"><div><span>Archives</span><h2 class="hd">Toutes les rencontres</h2></div></div>
+<div class="g3">
+<article class="card"><div class="ph"><em>Vidéo YouTube</em></div><div class="meta" style="margin-top:16px"><b>Épisode [N]</b> · [Date]</div><h3 class="hd">[Nom de l'invité]</h3></article>
+<article class="card"><div class="ph"><em>Vidéo YouTube</em></div><div class="meta" style="margin-top:16px"><b>Épisode [N]</b> · [Date]</div><h3 class="hd">[Nom de l'invité]</h3></article>
+<article class="card"><div class="ph"><em>Vidéo YouTube</em></div><div class="meta" style="margin-top:16px"><b>Épisode [N]</b> · [Date]</div><h3 class="hd">[Nom de l'invité]</h3></article>
+<article class="card"><div class="ph"><em>Vidéo YouTube</em></div><div class="meta" style="margin-top:16px"><b>Épisode [N]</b> · [Date]</div><h3 class="hd">[Nom de l'invité]</h3></article>
+<article class="card"><div class="ph"><em>Vidéo YouTube</em></div><div class="meta" style="margin-top:16px"><b>Épisode [N]</b> · [Date]</div><h3 class="hd">[Nom de l'invité]</h3></article>
+<article class="card"><div class="ph"><em>Vidéo YouTube</em></div><div class="meta" style="margin-top:16px"><b>Épisode [N]</b> · [Date]</div><h3 class="hd">[Nom de l'invité]</h3></article>
+</div></section>
+</main>
+</sc-if>
+
+<sc-if value="{{ isHit }}" hint-placeholder-val="{{ false }}">
+<main class="w pg">
+<div class="hit">
+<div class="lead"><div class="meta"><b>Classement mensuel</b></div><h1 class="hd pt" style="margin:12px 0 20px">Hit 10</h1><p>[Mois et année]. Les dix titres qui font vibrer la Guinée.</p><div class="meta" style="margin-bottom:12px">Anciens classements</div><div style="display:flex;flex-direction:column;gap:10px"><a class="more" href="#">[Mois année]</a><a class="more" href="#">[Mois année]</a><a class="more" href="#">[Mois année]</a><a class="more" href="#">[Mois année]</a></div></div>
+<div>
+<div class="row"><span class="n">1</span><div><div class="t">[Titre du morceau]</div><div class="s">[Artiste]</div></div></div>
+<div class="row"><span class="n">2</span><div><div class="t">[Titre du morceau]</div><div class="s">[Artiste]</div></div></div>
+<div class="row"><span class="n">3</span><div><div class="t">[Titre du morceau]</div><div class="s">[Artiste]</div></div></div>
+<div class="row"><span class="n">4</span><div><div class="t">[Titre du morceau]</div><div class="s">[Artiste]</div></div></div>
+<div class="row"><span class="n">5</span><div><div class="t">[Titre du morceau]</div><div class="s">[Artiste]</div></div></div>
+<div class="row"><span class="n">6</span><div><div class="t">[Titre du morceau]</div><div class="s">[Artiste]</div></div></div>
+<div class="row"><span class="n">7</span><div><div class="t">[Titre du morceau]</div><div class="s">[Artiste]</div></div></div>
+<div class="row"><span class="n">8</span><div><div class="t">[Titre du morceau]</div><div class="s">[Artiste]</div></div></div>
+<div class="row"><span class="n">9</span><div><div class="t">[Titre du morceau]</div><div class="s">[Artiste]</div></div></div>
+<div class="row"><span class="n">10</span><div><div class="t">[Titre du morceau]</div><div class="s">[Artiste]</div></div></div>
+</div>
+</div>
+</main>
+</sc-if>
+
+<sc-if value="{{ isTalents }}" hint-placeholder-val="{{ false }}">
+<main class="w pg">
+<div class="meta"><b>Révélations</b></div>
+<h1 class="hd pt" style="margin:12px 0 20px">Talents</h1>
+<p style="color:#A7B4C5;font-size:19px;max-width:620px;margin:0 0 48px">[Une phrase sur la mission de Keckson Media : révéler la jeune scène guinéenne.]</p>
+<div class="tl">
+<article><div class="ph"><em>Portrait</em></div><h3 class="hd">[Nom de l'artiste]</h3><div class="meta">[Style] · [Ville]</div></article>
+<article><div class="ph"><em>Portrait</em></div><h3 class="hd">[Nom de l'artiste]</h3><div class="meta">[Style] · [Ville]</div></article>
+<article><div class="ph"><em>Portrait</em></div><h3 class="hd">[Nom de l'artiste]</h3><div class="meta">[Style] · [Ville]</div></article>
+<article><div class="ph"><em>Portrait</em></div><h3 class="hd">[Nom de l'artiste]</h3><div class="meta">[Style] · [Ville]</div></article>
+</div>
+<section class="sec"><div class="sh"><div><span>Rejoindre</span><h2 class="hd">Soumettre un talent</h2></div></div>
+<div class="fm">
+<div><label for="f1">Nom d'artiste</label><input id="f1" type="text"></div>
+<div><label for="f2">Ville</label><input id="f2" type="text"></div>
+<div><label for="f3">Style musical</label><input id="f3" type="text"></div>
+<div><label for="f4">Lien YouTube ou Spotify</label><input id="f4" type="text"></div>
+<div class="full"><label for="f5">Présentation</label><textarea id="f5" rows="4"></textarea></div>
+<div class="full"><a class="btn" href="#">Envoyer ma candidature</a></div>
+</div></section>
+</main>
+</sc-if>
+
+
+<footer class="ft"><div class="w">
+<div class="fg">
+<div><span class="fl" role="img" aria-label="Logo Keckson Media"></span><div class="hd" style="font-size:22px">La voix de la culture.<br>1er sur les news.</div></div>
+<div><h4>Rubriques</h4><ul><li><a href="#">Actualités</a></li><li><a href="#">Culture</a></li><li><a href="#">Sport</a></li><li><a href="#">Talents</a></li><li><a href="#">Programmes TV</a></li></ul></div>
+<div><h4>Émissions</h4><ul><li><a href="#">Rencontre</a></li><li><a href="#">Hit 10</a></li><li><a href="#">Podcasts</a></li><li><a href="#">Directs</a></li><li><a href="#">Soumettre un talent</a></li></ul></div>
+<div><h4>Suivre</h4><ul><li><a href="#">Facebook</a></li><li><a href="#">YouTube</a></li><li><a href="#">[Contact]</a></li><li><a href="#">Publicité et partenariats</a></li></ul></div>
+</div>
+<div class="cp"><span>© Keckson Media</span><span><a href="#">Mentions légales</a> · <a href="#">Confidentialité</a></span></div>
+</div></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":4800}}'>
+class Component extends DCLogic {
+go(p) {
+return (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ page: p }); };
+}
+renderVals() {
+const p = (this.state && this.state.page) || 'home';
+return { isHome: p === 'home', isArticle: p === 'article', isRencontre: p === 'rencontre', isHit: p === 'hit', isTalents: p === 'talents', goHome: this.go('home'), goArticle: this.go('article'), goRencontre: this.go('rencontre'), goHit: this.go('hit'), goTalents: this.go('talents') };
+}
+}
+</script>
+</body>
+</html>
