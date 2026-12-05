@@ -6,29 +6,44 @@ import Ticker from "@/components/Ticker";
 import { Section, Placeholder, EmptyState } from "@/components/Section";
 import { FeedUnavailable, VideoCard16x9, ShortCard9x16, WatchButton } from "@/components/VideoCards";
 import Thumb from "@/components/Thumb";
-import { getChannelVideos, getRencontreVideos, getHit10Videos, formatDate, truncate, shortsUrl } from "@/lib/youtube";
+import { getChannelVideos, getRencontreVideos, getHit10Videos, getLiveState, formatDate, truncate, shortsUrl } from "@/lib/youtube";
 
-export const revalidate = 1800;
+export const revalidate = 600;
 
 export default async function Home() {
-  const [channel, rencontres, hits] = await Promise.all([
+  const [channel, rencontres, hits, live] = await Promise.all([
     getChannelVideos(),
     getRencontreVideos(),
     getHit10Videos(),
+    getLiveState(),
   ]);
 
   const latest = channel?.slice(0, 5) ?? [];
   const tickerItems = latest.map((v) => v.title);
-  const lastRencontre = rencontres?.[0];
   const latestShorts = channel?.filter((v) => v.id && shortsUrl(v.id)) ?? [];
   const shorts = channel?.slice(0, 4) ?? [];
   const hitRows = hits?.slice(0, 5) ?? [];
+  const hasLive = live.liveNow.length > 0;
 
   return (
     <>
       <Header />
       <Hero />
-      <Ticker items={tickerItems} />
+      {hasLive && (
+        <a href="/podcasts" style={{ display: "block" }}>
+          <div className="tick" style={{ background: "#e0245e" }}>
+            <b style={{ background: "#fff", color: "#e0245e" }}>EN DIRECT</b>
+            <div className="runWrap">
+              <div className="run" style={{ color: "#fff", fontWeight: 600 }}>
+                {[...live.liveNow, ...live.liveNow].map((v, i) => (
+                  <span key={i}>Direct en cours : {v.title}</span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </a>
+      )}
+      {!hasLive && <Ticker items={tickerItems} />}
       <main className="w">
         <Section kicker="À la une" title="Actualités" href="/actualites" linkLabel="Toutes les actualités">
           {latest.length === 0 ? (
@@ -101,17 +116,28 @@ export default async function Home() {
               ) : (
                 <>
                   {hitRows.map((v, i) => (
-                    <div className="row" key={v.id}>
+                    <a
+                      className="row"
+                      key={v.id}
+                      href={`https://www.youtube.com/watch?v=${v.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ display: "flex" }}
+                    >
                       <span className="n">{i + 1}</span>
                       <div>
                         <div className="t">{truncate(v.title, 48)}</div>
                         <div className="s">{formatDate(v.published)}</div>
                       </div>
-                    </div>
+                    </a>
                   ))}
                   <div style={{ paddingTop: 18 }}>
                     <Link className="more" href="/hit10">
                       Voir le classement complet
+                    </Link>
+                    <span style={{ display: "inline-block", width: 24 }} />
+                    <Link className="more" href="/videos" style={{ marginLeft: 24 }}>
+                      Voir toutes les vidéos
                     </Link>
                   </div>
                 </>
@@ -130,11 +156,36 @@ export default async function Home() {
         </Section>
 
         <Section kicker="Écouter et regarder" title="Podcasts et directs" href="/podcasts" linkLabel="Tout voir">
-          {!channel || channel.length === 0 ? (
+          {hasLive ? (
+            <div className="pd">
+              {live.liveNow.map((v) => (
+                <article key={v.id}>
+                  <div className="ph" style={{ aspectRatio: "16 / 9", height: "auto" }}>
+                    <span className="l" style={{ background: "#e0245e", color: "#fff" }}>
+                      <i style={{ background: "#fff" }} />
+                      EN DIRECT
+                    </span>
+                    <Thumb videoId={v.id} alt={v.title} />
+                  </div>
+                  <h3 className="hd" style={{ fontSize: 22, margin: "16px 0 8px" }}>
+                    {v.title}
+                  </h3>
+                  <a
+                    className="more"
+                    href="https://www.youtube.com/@Keckson_Media/live"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Regarder le direct
+                  </a>
+                </article>
+              ))}
+            </div>
+          ) : !channel || channel.length === 0 ? (
             <FeedUnavailable what="Les derniers épisodes" />
           ) : (
             <div className="pd">
-              {shorts.map((v, i) => (
+              {shorts.map((v) => (
                 <ShortCard9x16 key={v.id} videoId={v.id} title={truncate(v.title, 40)} />
               ))}
             </div>
