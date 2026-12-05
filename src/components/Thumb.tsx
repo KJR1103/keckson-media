@@ -1,16 +1,35 @@
 "use client";
 
 import { useState } from "react";
-import { thumbUrl, thumbFallbackUrl } from "@/lib/youtube";
+import Image from "next/image";
+import { thumbUrl, thumbFallbackUrl } from "@/lib/youtube-media";
 
-export default function Thumb({ videoId, alt }: { videoId: string; alt: string }) {
+type ThumbProps = {
+  videoId: string;
+  alt: string;
+  loading?: "eager" | "lazy";
+  fetchPriority?: "high" | "low" | "auto";
+  sizes?: string;
+};
+
+export default function Thumb({
+  videoId,
+  alt,
+  loading = "lazy",
+  fetchPriority = "auto",
+  sizes = "(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 33vw",
+}: ThumbProps) {
   const [src, setSrc] = useState(thumbUrl(videoId));
+
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
+    <Image
       src={src}
       alt={alt}
-      loading="lazy"
+      fill
+      sizes={sizes}
+      loading={loading}
+      fetchPriority={fetchPriority}
+      decoding="async"
       onError={() => {
         const fallback = thumbFallbackUrl(videoId);
         if (src !== fallback) setSrc(fallback);

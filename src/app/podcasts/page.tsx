@@ -1,9 +1,10 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import Breadcrumbs from "@/components/Breadcrumbs";
 import { Section, EmptyState } from "@/components/Section";
 import LiveBanner from "@/components/LiveBanner";
-import Thumb from "@/components/Thumb";
-import { getLiveState, getChannelVideos } from "@/lib/youtube";
+import { VideoCard16x9 } from "@/components/VideoCards";
+import { getLiveState, getChannelVideos, formatDate } from "@/lib/youtube";
 import { pageMetadata } from "@/lib/seo";
 
 export const revalidate = 600;
@@ -21,14 +22,15 @@ export default async function Podcasts() {
   return (
     <>
       <Header />
-      <main className="w pg">
+      <Breadcrumbs items={[{ name: "Accueil", href: "/" }, { name: "Podcasts et directs" }]} />
+      <main className="w pg" id="main-content">
         <div className="meta">
           <b>Écouter et regarder</b>
         </div>
         <h1 className="hd pt" style={{ margin: "12px 0 20px" }}>
           Podcasts et directs
         </h1>
-        <p style={{ color: "#A7B4C5", fontSize: 19, maxWidth: 620, margin: "0 0 48px" }}>
+        <p className="pageLead">
           Les épisodes et les directs de Keckson Media.
         </p>
 
@@ -41,23 +43,13 @@ export default async function Podcasts() {
             <EmptyState title="Aucun épisode pour le moment" text="Les épisodes seront publiés ici très bientôt." />
           ) : (
             <div className="g3">
-              {podcasts.map((v) => (
-                <article className="card" key={v.id}>
-                  <div className="ph" style={{ aspectRatio: "16 / 9", height: "auto" }}>
-                    <Thumb videoId={v.id} alt={v.title} />
+              {podcasts.map((video) => (
+                <VideoCard16x9 key={video.id} videoId={video.id} title={video.title}>
+                  <div className="meta" style={{ marginTop: 12 }}>
+                    <b>Keckson Media</b>{video.published ? ` · ${formatDate(video.published)}` : ""}
                   </div>
-                  <h3 className="hd" style={{ fontSize: 20, margin: "14px 0 8px" }}>
-                    {v.title}
-                  </h3>
-                  <a
-                    className="more"
-                    href={`https://www.youtube.com/watch?v=${v.id}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Regarder sur YouTube
-                  </a>
-                </article>
+                  <h3 className="hd">{video.title}</h3>
+                </VideoCard16x9>
               ))}
             </div>
           )}

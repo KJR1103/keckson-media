@@ -17,8 +17,6 @@ export default function Footer() {
             <h4>Rubriques</h4>
             <ul>
               <li><Link href="/actualites">Actualités</Link></li>
-              <li><Link href="/actualites?categorie=culture">Culture</Link></li>
-              <li><Link href="/actualites?categorie=sport">Sport</Link></li>
               <li><Link href="/talents">Talents</Link></li>
               <li><Link href="/agenda">Programmes TV</Link></li>
             </ul>
@@ -36,7 +34,6 @@ export default function Footer() {
           <div>
             <h4>Suivre</h4>
             <ul>
-              <li><a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer">Facebook</a></li>
               <li><a href="https://www.youtube.com/@keckson_media" target="_blank" rel="noopener noreferrer">YouTube</a></li>
               <li><Link href="/contact">Contact</Link></li>
               <li><Link href="/publicite">Publicité et partenariats</Link></li>

@@ -7,7 +7,9 @@ export default function Ticker({ items }: { items: string[] }) {
       <div className="runWrap">
         <div className="run" aria-hidden={false}>
           {doubled.map((item, i) => (
-            <span key={i}>{item}</span>
+            <span key={`${item}-${i}`} aria-hidden={i >= list.length}>
+              {item}
+            </span>
           ))}
         </div>
       </div>

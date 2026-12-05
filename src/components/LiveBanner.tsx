@@ -31,8 +31,8 @@ export default function LiveBanner({
           <div className="pd" style={{ gridTemplateColumns: "1fr" }}>
             <article>
               <div className="ph" style={{ aspectRatio: "16 / 9", height: "auto" }}>
-                <span className="l" style={{ background: "#e0245e", color: "#fff" }}>
-                  <i style={{ background: "#fff" }} />
+                <span className="l">
+                  <i aria-hidden="true" />
                   EN DIRECT
                 </span>
                 <Thumb videoId={v.id} alt={v.title} />

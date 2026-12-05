@@ -1,5 +1,6 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import Breadcrumbs from "@/components/Breadcrumbs";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
@@ -12,22 +13,17 @@ export default function MentionsLegales() {
   return (
     <>
       <Header />
-      <main className="w pg">
+      <Breadcrumbs items={[{ name: "Accueil", href: "/" }, { name: "Mentions légales" }]} />
+      <main className="w pg" id="main-content">
         <h1 className="hd pt" style={{ margin: "0 0 40px" }}>
           Mentions légales
         </h1>
         <div className="art">
-          <p>
-            <b style={{ color: "#F4F7FA" }}>Éditeur du site</b>
-          </p>
+          <h2>Éditeur du site</h2>
           <p>Keckson Media — Conakry, Guinée.</p>
-          <p>
-            <b style={{ color: "#F4F7FA" }}>Hébergement</b>
-          </p>
+          <h2>Hébergement</h2>
           <p>Ce site est hébergé sur une infrastructure cloud sécurisée.</p>
-          <p>
-            <b style={{ color: "#F4F7FA" }}>Propriété intellectuelle</b>
-          </p>
+          <h2>Propriété intellectuelle</h2>
           <p>
             L'ensemble des contenus (textes, images, vidéos, logos) est protégé. Toute reproduction
             sans autorisation préalable est interdite.

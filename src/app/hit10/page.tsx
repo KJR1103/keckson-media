@@ -1,91 +1,55 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { FeedUnavailable, WatchButton } from "@/components/VideoCards";
-import Thumb from "@/components/Thumb";
-import { getHit10Videos, formatDate, truncate, shortsUrl } from "@/lib/youtube";
+import Breadcrumbs from "@/components/Breadcrumbs";
+import { Section } from "@/components/Section";
+import { FeedUnavailable, VideoCard16x9 } from "@/components/VideoCards";
+import { getHit10Videos, formatDate } from "@/lib/youtube";
 import { pageMetadata } from "@/lib/seo";
 
 export const revalidate = 600;
 
 export const metadata = pageMetadata({
   title: "Hit 10 — le classement mensuel",
-  description: "Les dix titres qui font vibrer la Guinée ce mois-ci : classement, Shorts et archives du Hit 10.",
+  description: "Les vidéos du Hit 10 de Keckson Media, présentées dans l’ordre éditorial de la playlist.",
   path: "/hit10",
 });
 
 export default async function Hit10() {
-  const videos = await getHit10Videos();
-  const shorts = videos?.slice(0, 10) ?? [];
+  const videos = (await getHit10Videos())?.slice(0, 10) ?? [];
 
   return (
     <>
       <Header />
-      <main className="w pg">
-        <div className="hit">
-          <div className="lead">
-            <div className="meta">
-              <b>Classement mensuel</b>
-            </div>
-            <h1 className="hd pt" style={{ margin: "12px 0 20px" }}>
-              Hit 10
-            </h1>
-            <p>Les dix titres qui font vibrer la Guinée.</p>
-            <a
-              className="btn ghost"
-              href="https://www.youtube.com/@keckson_media/shorts"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Voir tous les Shorts
-            </a>
-          </div>
-          <div>
-            {!videos || videos.length === 0 ? (
-              <FeedUnavailable what="Le classement Hit 10" />
-            ) : (
-              videos.slice(0, 10).map((v, i) => (
-                <a
-                  className="row"
-                  key={v.id}
-                  href={shortsUrl(v.id)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ display: "flex" }}
-                >
-                  <span className="n">{i + 1}</span>
-                  <div>
-                    <div className="t">{truncate(v.title, 48)}</div>
-                    <div className="s">{formatDate(v.published)}</div>
-                  </div>
-                </a>
-              ))
-            )}
-          </div>
-        </div>
+      <Breadcrumbs items={[{ name: "Accueil", href: "/" }, { name: "Hit 10" }]} />
+      <main className="w pg" id="main-content">
+        <div className="meta"><b>Classement mensuel</b></div>
+        <h1 className="hd pt pageTitle">Hit 10</h1>
+        <p className="pageLead">Les dix titres mis en avant par Keckson Media ce mois-ci.</p>
+        <a
+          className="btn ghost"
+          href="https://www.youtube.com/@keckson_media/shorts"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Voir les Shorts sur YouTube
+        </a>
 
-        {shorts.length > 0 && (
-          <section className="sec">
-            <div className="sh">
-              <div>
-                <span>En vidéo</span>
-                <h2 className="hd">Les Shorts du Hit 10</h2>
-              </div>
-            </div>
+        <Section kicker="Sélection Keckson Media" title="Les titres du Hit 10">
+          {videos.length === 0 ? (
+            <FeedUnavailable what="Le classement Hit 10" />
+          ) : (
             <div className="g3">
-              {shorts.slice(0, 6).map((v) => (
-                <article className="card" key={v.id}>
-                  <div className="ph" style={{ aspectRatio: "9 / 16", height: "auto" }}>
-                    <Thumb videoId={v.id} alt={v.title} />
+              {videos.map((video, index) => (
+                <VideoCard16x9 key={video.id} videoId={video.id} title={video.title} rank={index + 1} priority={index === 0}>
+                  <div className="meta" style={{ marginTop: 12 }}>
+                    <b>Keckson Media</b>{video.published ? ` · ${formatDate(video.published)}` : ""}
                   </div>
-                  <h3 className="hd" style={{ fontSize: 20, margin: "14px 0 8px" }}>
-                    {truncate(v.title, 40)}
-                  </h3>
-                  <WatchButton href={shortsUrl(v.id)} />
-                </article>
+                  <h3 className="hd">{video.title}</h3>
+                </VideoCard16x9>
               ))}
             </div>
-          </section>
-        )}
+          )}
+        </Section>
       </main>
       <Footer />
     </>

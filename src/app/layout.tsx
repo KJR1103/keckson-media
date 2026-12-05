@@ -17,24 +17,32 @@ const dmSans = DM_Sans({
   display: "swap",
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://kecksonmedia.com";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://keckson-media.vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Keckson Media — La voix de la culture. 1er sur les news.",
+    default: "Keckson Media | Actualités et culture guinéenne",
     template: "%s — Keckson Media",
   },
   description:
-    "Keckson Media : actualités, émission Rencontre, Hit 10, Talents et Podcasts. La voix de la culture guinéenne.",
+    "Le média numérique de la culture guinéenne : actualités, interviews, classements et vidéos de Keckson Media.",
+  alternates: {
+    canonical: `${SITE_URL}/`,
+    types: { "application/rss+xml": `${SITE_URL}/feed.xml` },
+  },
   openGraph: {
     type: "website",
     locale: "fr_FR",
     siteName: "Keckson Media",
-    url: SITE_URL,
+    url: `${SITE_URL}/`,
+    images: [{ url: "/hero-keckson.jpg", width: 1280, height: 720, alt: "Keckson Media" }],
   },
   twitter: {
     card: "summary_large_image",
+    title: "Keckson Media | Actualités et culture guinéenne",
+    description: "Actualités, interviews, classements et vidéos de la culture guinéenne.",
+    images: ["/hero-keckson.jpg"],
   },
   robots: {
     index: true,
@@ -48,7 +56,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" className={`${anton.variable} ${dmSans.variable}`}>
+    <html lang="fr" data-scroll-behavior="smooth" className={`bg-background ${anton.variable} ${dmSans.variable}`}>
       <body>
         <div className="p">
           {children}

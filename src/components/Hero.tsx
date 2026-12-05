@@ -2,26 +2,34 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Thumb from "./Thumb";
 
-function prefersReducedMotion() {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
+type FeaturedVideo = { id: string; title: string } | null;
 
-function saveData() {
-  if (typeof navigator === "undefined" || !("connection" in navigator)) return false;
-  const c = (navigator as { connection?: { saveData?: boolean } }).connection;
-  return c?.saveData === true;
-}
-
-export default function Hero() {
+export default function Hero({ featured }: { featured?: FeaturedVideo }) {
   const [showVideo, setShowVideo] = useState(false);
 
   useEffect(() => {
-    if (!prefersReducedMotion() && !saveData()) setShowVideo(true);
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const smallScreen = window.matchMedia("(max-width: 640px)");
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+
+    const updateVideoPreference = () => {
+      setShowVideo(!reducedMotion.matches && !smallScreen.matches && connection?.saveData !== true);
+    };
+
+    updateVideoPreference();
+    reducedMotion.addEventListener("change", updateVideoPreference);
+    smallScreen.addEventListener("change", updateVideoPreference);
+
+    return () => {
+      reducedMotion.removeEventListener("change", updateVideoPreference);
+      smallScreen.removeEventListener("change", updateVideoPreference);
+    };
   }, []);
 
   return (
-    <section className="hero">
+    <section className="hero" aria-labelledby="home-title">
       <div className="heroBg" aria-hidden="true">
         {showVideo ? (
           <video autoPlay muted loop playsInline preload="metadata" poster="/hero-keckson.jpg">
@@ -33,12 +41,14 @@ export default function Hero() {
         )}
       </div>
       <div className="w">
-        <div>
+        <div className="heroCopy">
           <div className="kick">
             <span className="tag">Keckson Media</span>
             <span>Conakry, Guinée</span>
           </div>
-          <h1 className="hd">La voix de la culture. 1er sur les news.</h1>
+          <h1 className="hd" id="home-title">
+            La voix de la culture. 1er sur les news.
+          </h1>
           <p>
             Actualités, interviews, classements et découvertes : Keckson Media raconte la jeune scène
             guinéenne et la culture qui bouge, chaque jour.
@@ -46,21 +56,27 @@ export default function Hero() {
           <Link className="btn" href="/actualites">
             Voir les actualités
           </Link>
-          <div className="sl" aria-label="Navigation du slider">
-            <i className="on" />
-            <i />
-            <i />
-            <i />
-          </div>
         </div>
-        <div className="vid">
-          <div className="play">
-            <svg width="34" height="34" viewBox="0 0 24 24" fill="#F4F7FA" aria-hidden="true">
-              <path d="M8 5v14l11-7z" />
-            </svg>
-          </div>
-          <span className="cap">Vidéo à la une</span>
-        </div>
+        {featured && (
+          <a
+            className="heroFeature"
+            href={`https://www.youtube.com/watch?v=${encodeURIComponent(featured.id)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Regarder : ${featured.title} sur YouTube`}
+          >
+            <Thumb videoId={featured.id} alt="" loading="eager" fetchPriority="high" />
+            <span className="play" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+            </span>
+            <span className="cap">
+              <strong>À la une</strong>
+              <span>{featured.title}</span>
+            </span>
+          </a>
+        )}
       </div>
     </section>
   );
