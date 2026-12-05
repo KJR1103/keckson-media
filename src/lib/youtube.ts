@@ -65,7 +65,7 @@ interface SearchResponse {
 
 async function getPlaylistVideos(playlistId: string): Promise<YouTubeVideo[] | null> {
   const data = (await fetchJson(
-    `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${playlistId}&maxResults=50&key=${process.env.YOUTUBE_API_KEY}`
+    `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet%2CcontentDetails&playlistId=${encodeURIComponent(playlistId)}&maxResults=50&key=${encodeURIComponent(process.env.YOUTUBE_API_KEY ?? "")}`
   )) as PlaylistItemsResponse | null;
   if (!data?.items || data.items.length === 0) return null;
   const videos = data.items
