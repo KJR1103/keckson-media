@@ -35,14 +35,7 @@ export default function LiveBanner({
                   <i style={{ background: "#fff" }} />
                   EN DIRECT
                 </span>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={`https://i.ytimg.com/vi/${v.id}/maxresdefault.jpg`}
-                  alt={v.title}
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`;
-                  }}
-                />
+                <Thumb videoId={v.id} alt={v.title} />
               </div>
               <h3 className="hd" style={{ fontSize: 26, margin: "16px 0 8px" }}>
                 {v.title}

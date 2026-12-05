@@ -24,14 +24,18 @@
 
 - Balises de maquette (`<x-dc>`, `<sc-if>`, `{{ }}`, /_blob/) à remplacer par composants React et chemins locaux.
 - Assets servis copiés dans /public (logo-keckson.jpg, hero-keckson.jpg, hero.mp4) depuis le dossier assets du dépôt, originaux conservés ; assets/references interdits d'affichage.
-- YouTube : flux RSS serveur channel_id=UCXbvOQgJQheEhSx8MHnfSsA, revalidation 30 min, sans iframe ni clé API ; liens externes « Regarder sur YouTube » (nouveaux onglets) ; Shorts → /shorts/ID ; LIVE → https://www.youtube.com/@keckson_media/live ; miniatures maxresdefault avec repli hqdefault ; playlists YT_PLAYLIST_RECONTACT/YT_PLAYLIST_HIT10 sinon filtrage par titre « Rencontre » / « Hit 10 » ; message élégant si flux indisponible.
+- YouTube : couche d'intégration avec API YouTube Data v3 (clé `YOUTUBE_API_KEY` optionnelle, nécessaire pour les directs) + repli automatique sur flux RSS serveur (channel_id=UCXbvOQgJQheEhSx8MHnfSsA) si l'API est indisponible ; cache serveur 10 min ; pas d'iframe ; liens externes « Regarder sur YouTube » en nouveaux onglets ; Shorts → /shorts/ID ; LIVE → https://www.youtube.com/@keckson_media/live ; miniatures maxresdefault avec repli hqdefault ; message élégant si flux indisponible.
+- Sélection éditoriale : couche intermédiaire pour la vidéo à la une, les épisodes Rencontre et le Hit 10, pilotable plus tard via Sanity (playlists `YT_PLAYLIST_RENCONTRE` / `YT_PLAYLIST_HIT10` optionnelles), filtrage par titre « Rencontre » / « Hit 10 » en attendant.
+- Détection des directs : bandeau rouge « EN DIRECT » en haut de l'accueil si direct en cours, carte direct dans Podcasts et directs, annonce des directs programmés, message discret sinon.
+- Nouvelle page « Toutes les vidéos » avec bouton « Voir toutes les vidéos ».
 - Sanity : next-sync, Studio dans /studio, types article, podcast, talent, classement, événement, publicité, candidatureTalent ; revalidation 60 s ; formulaire talents via route API sécurisée (jeton env, anti-spam, validation) ; profils admin + éditeur ; états vides soignés, pas de faux contenu en production.
 - Phases séquentielles avec arrêt après chaque (« Continue » pour avancer), build + corrections + résumé 3 lignes en fin de phase ; aucune modification manuelle de fichiers demandée à l'utilisateur.
-- Qualité : SEO complet (métadonnées, OG, sitemap, robots, données structurées article), .env.example, Lighthouse mobile > 90.
-- Avancement : Phase 1 terminée (structure Next.js, CSS global, composants, 13 pages créées, hero vidéo, menu mobile) ; build sans erreur.
+- Qualité : SEO complet (métadonnées, OG, sitemap, robots, données structurées article), .env.example fourni, Lighthouse mobile > 90.
+- Avancement : Phase 1 terminée (structure Next.js, CSS global, composants, 13 pages, hero vidéo, menu mobile) ; intégration YouTube terminée : 17 pages, build sans erreur ; accueil / Actualités / Rencontre / Hit 10 / Podcasts alimentés par les vidéos réelles de la chaîne (23 publications).
 
 ## Open questions & assumptions
 
+- YOUTUBE_API_KEY non configurée : détection des directs à valider en conditions réelles une fois la clé ajoutée.
 - YT_PLAYLIST_RENCONTRE / YT_PLAYLIST_HIT10 : existence non confirmée, filtrage par titre en repli.
 - Deux noms dans le hero vidéo (maquette) : le plus adapté retenu, choix exact non tracé ici.
 - Pages absentes de la maquette (Agenda, Recherche, À propos, Contact, Publicité, Mentions légales, Confidentialité) : reconstruites avec ses composants exacts, sans maquette dédiée.

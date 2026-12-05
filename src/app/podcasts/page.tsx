@@ -2,6 +2,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Section, EmptyState } from "@/components/Section";
 import LiveBanner from "@/components/LiveBanner";
+import Thumb from "@/components/Thumb";
 import { getLiveState, getChannelVideos } from "@/lib/youtube";
 
 export const revalidate = 600;
@@ -41,14 +42,7 @@ export default async function Podcasts() {
               {podcasts.map((v) => (
                 <article className="card" key={v.id}>
                   <div className="ph" style={{ aspectRatio: "16 / 9", height: "auto" }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={`https://i.ytimg.com/vi/${v.id}/maxresdefault.jpg`}
-                      alt={v.title}
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`;
-                      }}
-                    />
+                    <Thumb videoId={v.id} alt={v.title} />
                   </div>
                   <h3 className="hd" style={{ fontSize: 20, margin: "14px 0 8px" }}>
                     {v.title}
