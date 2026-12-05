@@ -118,7 +118,7 @@ a:hover {
   height: 42px;
   flex: none;
   border-radius: 10px;
-  background: var(--sf) url(/logo-keckson.jpg) 49% 26% / 173% no-repeat;
+  background: var(--sf) url(/logo-keckson.jpeg) 49% 26% / 173% no-repeat;
 }
 
 .brand {
@@ -793,7 +793,7 @@ a:hover {
   height: 96px;
   margin-bottom: 1rem;
   border-radius: 0.6rem;
-  background: var(--bg) url(/logo-keckson.jpg) center / contain no-repeat;
+  background: var(--bg) url(/logo-keckson.jpeg) center / contain no-repeat;
 }
 
 .cp {
@@ -1198,6 +1198,23 @@ a:hover {
     width: 100%;
   }
 
+  .fg {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 1.25rem;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+    scrollbar-width: thin;
+  }
+
+  .fg > div {
+    flex: 0 0 9.25rem;
+  }
+
+  .fg > div:first-child {
+    flex-basis: 11rem;
+  }
+
   .cp {
     flex-direction: column;
   }
@@ -1228,9 +1245,6 @@ a:hover {
     grid-template-columns: 1fr;
   }
 
-  .fg {
-    grid-template-columns: 1fr;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

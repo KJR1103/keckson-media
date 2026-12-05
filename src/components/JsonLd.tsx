@@ -28,7 +28,7 @@ export function OrganizationJsonLd() {
         "@type": ["Organization", "NewsMediaOrganization"],
         name: SITE_NAME,
         url: SITE_URL,
-        logo: absoluteUrl("/logo-keckson.jpg"),
+        logo: absoluteUrl("/logo-keckson.jpeg"),
         sameAs: ["https://www.youtube.com/@Keckson_Media"],
         foundingLocation: "Conakry, Guinée",
       }}
@@ -91,7 +91,7 @@ export function VideoJsonLd({ video }: { video: YouTubeVideo }) {
         publisher: {
           "@type": "Organization",
           name: SITE_NAME,
-          logo: { "@type": "ImageObject", url: absoluteUrl("/logo-keckson.jpg") },
+          logo: { "@type": "ImageObject", url: absoluteUrl("/logo-keckson.jpeg") },
         },
         inLanguage: "fr-FR",
       }}
