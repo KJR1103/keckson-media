@@ -1,6 +1,13 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { EmptyState } from "@/components/Section";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "Agenda",
+  description: "Les rendez-vous et programmes à venir de Keckson Media : directs, émissions et événements.",
+  path: "/agenda",
+});
 
 export default function Agenda() {
   return (

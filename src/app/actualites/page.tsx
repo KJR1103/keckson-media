@@ -3,13 +3,15 @@ import Footer from "@/components/Footer";
 import { EmptyState } from "@/components/Section";
 import { VideoCard16x9, FeedUnavailable } from "@/components/VideoCards";
 import { getChannelVideos, formatDate, truncate } from "@/lib/youtube";
+import { pageMetadata } from "@/lib/seo";
 
 export const revalidate = 600;
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: "Actualités",
-  description: "Toute l'actualité de la culture guinéenne, au quotidien.",
-};
+  description: "Toute l'actualité de la culture guinéenne : articles, vidéos et reportages au quotidien.",
+  path: "/actualites",
+});
 
 export default async function Actualites() {
   const videos = await getChannelVideos();

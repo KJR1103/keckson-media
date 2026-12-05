@@ -1,5 +1,12 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "Contact",
+  description: "Contactez la rédaction de Keckson Media pour toute question, suggestion ou collaboration.",
+  path: "/contact",
+});
 
 export default function Contact() {
   return (

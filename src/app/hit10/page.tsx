@@ -3,13 +3,15 @@ import Footer from "@/components/Footer";
 import { FeedUnavailable, WatchButton } from "@/components/VideoCards";
 import Thumb from "@/components/Thumb";
 import { getHit10Videos, formatDate, truncate, shortsUrl } from "@/lib/youtube";
+import { pageMetadata } from "@/lib/seo";
 
-export const revalidate = 1800;
+export const revalidate = 600;
 
-export const metadata = {
-  title: "Hit 10",
-  description: "Le classement mensuel des dix titres qui font vibrer la Guinée.",
-};
+export const metadata = pageMetadata({
+  title: "Hit 10 — le classement mensuel",
+  description: "Les dix titres qui font vibrer la Guinée ce mois-ci : classement, Shorts et archives du Hit 10.",
+  path: "/hit10",
+});
 
 export default async function Hit10() {
   const videos = await getHit10Videos();

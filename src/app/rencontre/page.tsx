@@ -3,13 +3,15 @@ import Footer from "@/components/Footer";
 import { FeedUnavailable, VideoCard16x9, WatchButton } from "@/components/VideoCards";
 import Thumb from "@/components/Thumb";
 import { getRencontreVideos, formatDate, truncate } from "@/lib/youtube";
+import { pageMetadata } from "@/lib/seo";
 
-export const revalidate = 1800;
+export const revalidate = 600;
 
-export const metadata = {
-  title: "Rencontre",
-  description: "L'interview qui met en lumière celles et ceux qui font la culture guinéenne.",
-};
+export const metadata = pageMetadata({
+  title: "Rencontre — l'interview",
+  description: "L'émission qui met en lumière celles et ceux qui font la culture guinéenne : interviews et archives.",
+  path: "/rencontre",
+});
 
 export default async function Rencontre() {
   const videos = await getRencontreVideos();

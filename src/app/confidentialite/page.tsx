@@ -1,5 +1,12 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "Confidentialité",
+  description: "Politique de confidentialité de Keckson Media : données collectées, usage et vos droits.",
+  path: "/confidentialite",
+});
 
 export default function Confidentialite() {
   return (

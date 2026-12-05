@@ -1,5 +1,12 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "Mentions légales",
+  description: "Mentions légales du site Keckson Media : éditeur, hébergement et propriété intellectuelle.",
+  path: "/mentions-legales",
+});
 
 export default function MentionsLegales() {
   return (

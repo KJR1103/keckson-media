@@ -1,6 +1,13 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Section, EmptyState } from "@/components/Section";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "Talents — révélations",
+  description: "Découvrez les talents révélés par Keckson Media et soumettez votre candidature d'artiste.",
+  path: "/talents",
+});
 
 export default function Talents() {
   return (

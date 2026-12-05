@@ -1,5 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400;500;700&display=swap");
-
 :root {
   --bg: #07111d;
   --sf: #101e30;
@@ -14,9 +12,9 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--tx);
-  font-family: "DM Sans", system-ui, sans-serif;
+  font-family: var(--font-dm), system-ui, sans-serif;
   font-size: 16px;
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
 * {
@@ -31,32 +29,37 @@ a:hover {
   color: var(--tu);
 }
 
+:focus-visible {
+  outline: 2px solid var(--tu);
+  outline-offset: 2px;
+}
+
 .hd {
-  font-family: Anton, Impact, sans-serif;
+  font-family: var(--font-anton), Impact, sans-serif;
   letter-spacing: 0.01em;
-  line-height: 1;
+  line-height: 1.05;
   margin: 0;
   font-weight: 400;
   text-transform: uppercase;
 }
 
 .w {
-  max-width: 1280px;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 0 32px;
+  padding: 0 40px;
 }
 
 .bar {
   display: flex;
   align-items: center;
   gap: 32px;
-  height: 80px;
+  height: 76px;
   border-bottom: 1px solid var(--ln);
 }
 
 .mono {
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
   border-radius: 12px;
   background: #fff url(/logo-keckson.jpg) 49% 26%/173% no-repeat;
   flex: none;
@@ -66,15 +69,15 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-family: Anton, Impact, sans-serif;
+  font-family: var(--font-anton), Impact, sans-serif;
   font-weight: 400;
-  font-size: 24px;
+  font-size: 21px;
   letter-spacing: 0.06em;
 }
 
 .nav {
   display: flex;
-  gap: 24px;
+  gap: 26px;
   font-size: 15px;
   font-weight: 500;
   color: var(--gr);
@@ -181,8 +184,8 @@ a:hover {
 .hero {
   position: relative;
   overflow: hidden;
-  background: radial-gradient(900px 520px at 85% 20%, rgba(24, 189, 165, 0.28), transparent 60%),
-    radial-gradient(700px 500px at 10% 100%, rgba(16, 45, 155, 0.55), transparent 65%), var(--bg);
+  background: radial-gradient(900px 520px at 85% 20%, rgba(24, 189, 165, 0.22), transparent 60%),
+    radial-gradient(700px 500px at 10% 100%, rgba(16, 45, 155, 0.45), transparent 65%), var(--bg);
 }
 
 .heroBg {
@@ -196,11 +199,16 @@ a:hover {
   height: 100%;
   object-fit: cover;
 }
+.heroBg video {
+  filter: saturate(1.08) brightness(1.05);
+}
+/* Overlay léger : la vidéo reste bien visible, la lisibilité est
+   assurée par un dégradé progressif vers le bas de page. */
 .heroBg::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(7, 17, 29, 0.55), rgba(7, 17, 29, 0.35) 45%, rgba(7, 17, 29, 0.88));
+  background: linear-gradient(180deg, rgba(7, 17, 29, 0.32), rgba(7, 17, 29, 0.18) 45%, rgba(7, 17, 29, 0.78));
 }
 .hero > .w {
   position: relative;
@@ -210,11 +218,11 @@ a:hover {
 .hero .w {
   display: grid;
   grid-template-columns: 1.25fr 0.75fr;
-  gap: 48px;
+  gap: 56px;
   align-items: end;
   padding-top: 72px;
-  padding-bottom: 64px;
-  min-height: 620px;
+  padding-bottom: 72px;
+  min-height: 540px;
 }
 
 .kick {
@@ -237,16 +245,17 @@ a:hover {
 }
 
 .hero h1 {
-  font-size: 120px;
-  margin: 20px 0 24px;
-  max-width: 820px;
+  font-size: 72px;
+  margin: 20px 0 20px;
+  max-width: 760px;
 }
 
 .hero p {
-  color: var(--gr);
-  font-size: 19px;
-  max-width: 620px;
+  color: #c9d3e0;
+  font-size: 18px;
+  max-width: 580px;
   margin: 0 0 32px;
+  text-shadow: 0 1px 12px rgba(7, 17, 29, 0.6);
 }
 
 .vid {
@@ -263,10 +272,10 @@ a:hover {
 
 .play {
   position: relative;
-  width: 92px;
-  height: 92px;
+  width: 84px;
+  height: 84px;
   border-radius: 50%;
-  background: rgba(244, 247, 250, 0.12);
+  background: rgba(244, 247, 250, 0.14);
   border: 2px solid var(--tx);
   display: flex;
   align-items: center;
@@ -276,7 +285,7 @@ a:hover {
 }
 .play:hover {
   transform: scale(1.06);
-  background: rgba(24, 189, 165, 0.25);
+  background: rgba(24, 189, 165, 0.28);
 }
 
 .cap {
@@ -292,23 +301,23 @@ a:hover {
 .vid::before {
   content: "";
   position: absolute;
-  width: 340px;
-  height: 340px;
+  width: 300px;
+  height: 300px;
   border-radius: 50%;
   border: 1px solid rgba(24, 189, 165, 0.4);
-  box-shadow: 0 0 0 50px rgba(24, 189, 165, 0.06), 0 0 0 100px rgba(24, 189, 165, 0.04);
+  box-shadow: 0 0 0 44px rgba(24, 189, 165, 0.06), 0 0 0 88px rgba(24, 189, 165, 0.04);
 }
 
 .hero::after {
   content: "KECKSON";
   position: absolute;
   left: -10px;
-  bottom: -70px;
-  font-family: Anton, Impact, sans-serif;
-  font-size: 340px;
+  bottom: -48px;
+  font-family: var(--font-anton), Impact, sans-serif;
+  font-size: 230px;
   line-height: 1;
   color: transparent;
-  -webkit-text-stroke: 2px rgba(24, 189, 165, 0.2);
+  -webkit-text-stroke: 2px rgba(24, 189, 165, 0.18);
   pointer-events: none;
   white-space: nowrap;
 }
@@ -337,7 +346,7 @@ a:hover {
   overflow: hidden;
   display: flex;
   align-items: center;
-  height: 56px;
+  height: 52px;
 }
 
 .tick b {
@@ -348,9 +357,9 @@ a:hover {
   display: flex;
   align-items: center;
   padding: 0 24px;
-  font-family: Anton, Impact, sans-serif;
+  font-family: var(--font-anton), Impact, sans-serif;
   letter-spacing: 0.1em;
-  font-size: 17px;
+  font-size: 15px;
 }
 
 .runWrap {
@@ -380,7 +389,7 @@ a:hover {
 }
 
 .sec {
-  padding: 96px 0 0;
+  padding: 80px 0 0;
 }
 
 .sh {
@@ -388,12 +397,12 @@ a:hover {
   justify-content: space-between;
   align-items: flex-end;
   gap: 24px;
-  margin-bottom: 36px;
+  margin-bottom: 32px;
   border-bottom: 1px solid var(--ln);
-  padding-bottom: 20px;
+  padding-bottom: 18px;
 }
 .sh h2 {
-  font-size: 64px;
+  font-size: 40px;
 }
 .sh span {
   color: var(--tu);
@@ -441,29 +450,42 @@ a:hover {
   display: grid;
   grid-template-columns: 1.6fr 1fr 1fr;
   grid-template-rows: auto auto;
-  gap: 24px;
+  gap: 28px;
 }
 
 .big {
   grid-row: span 2;
 }
 .big .ph {
-  height: 420px;
+  height: 400px;
 }
 .big h3 {
-  font-size: 52px;
-  margin: 20px 0 10px;
+  font-size: 34px;
+  margin: 18px 0 10px;
+  line-height: 1.15;
 }
 
 .card {
-  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+.card:hover {
+  transform: translateY(-3px);
 }
 .card .ph {
-  height: 190px;
+  aspect-ratio: 16 / 9;
+  height: auto;
 }
 .card h3 {
-  font-size: 30px;
-  margin: 16px 0 8px;
+  font-size: 19px;
+  margin: 14px 0 6px;
+  line-height: 1.3;
+}
+
+.clamp2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .meta {
@@ -483,7 +505,7 @@ a:hover {
   gap: 48px;
   background: var(--sf);
   border-radius: 24px;
-  padding: 40px;
+  padding: 36px;
   border: 1px solid var(--ln);
 }
 .rc .ph {
@@ -491,12 +513,13 @@ a:hover {
   height: auto;
 }
 .rc h3 {
-  font-size: 68px;
-  margin: 14px 0 16px;
+  font-size: 38px;
+  margin: 12px 0 14px;
+  line-height: 1.1;
 }
 .rc p {
   color: var(--gr);
-  margin: 0 0 28px;
+  margin: 0 0 24px;
 }
 
 .hit {
@@ -508,16 +531,16 @@ a:hover {
 .row {
   display: flex;
   align-items: center;
-  gap: 24px;
-  padding: 18px 0;
+  gap: 20px;
+  padding: 14px 0;
   border-bottom: 1px solid var(--ln);
 }
 
 .n {
-  font-family: Anton, Impact, sans-serif;
+  font-family: var(--font-anton), Impact, sans-serif;
   font-weight: 400;
-  font-size: 64px;
-  width: 84px;
+  font-size: 44px;
+  width: 64px;
   flex: none;
   line-height: 1;
   color: transparent;
@@ -526,11 +549,11 @@ a:hover {
 .row:first-child .n {
   color: var(--tu);
   -webkit-text-stroke: 0;
-  font-size: 72px;
+  font-size: 52px;
 }
 .row .t {
-  font-family: Anton, Impact, sans-serif;
-  font-size: 26px;
+  font-family: var(--font-anton), Impact, sans-serif;
+  font-size: 19px;
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
@@ -540,13 +563,13 @@ a:hover {
 }
 
 .hit .lead h2 {
-  font-size: 140px;
-  margin: 12px 0 20px;
+  font-size: 72px;
+  margin: 12px 0 18px;
 }
 .hit .lead p {
   color: var(--gr);
   max-width: 420px;
-  margin: 0 0 28px;
+  margin: 0 0 24px;
 }
 
 .tl {
@@ -558,17 +581,17 @@ a:hover {
   aspect-ratio: 3 / 4;
 }
 .tl h3 {
-  font-size: 26px;
+  font-size: 22px;
   margin: 14px 0 4px;
 }
 
 .pd {
   display: grid;
   grid-template-columns: 1.5fr 1fr 1fr;
-  gap: 24px;
+  gap: 28px;
 }
 .pd .ph {
-  height: 260px;
+  height: 240px;
 }
 .pd .l {
   display: flex;
@@ -594,10 +617,10 @@ a:hover {
 }
 
 .ad {
-  margin-top: 96px;
+  margin-top: 80px;
   border: 1px dashed #35527a;
   border-radius: 16px;
-  height: 120px;
+  height: 110px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -608,10 +631,10 @@ a:hover {
 }
 
 .ft {
-  margin-top: 96px;
+  margin-top: 80px;
   background: var(--sf);
   border-top: 1px solid var(--ln);
-  padding: 64px 0 32px;
+  padding: 56px 0 32px;
 }
 
 .fg {
@@ -637,8 +660,8 @@ a:hover {
 
 .fl {
   display: block;
-  width: 210px;
-  height: 200px;
+  width: 190px;
+  height: 180px;
   border-radius: 14px;
   background: #fff url(/logo-keckson.jpg) center/contain no-repeat;
   margin-bottom: 18px;
@@ -657,32 +680,33 @@ a:hover {
 }
 
 .pg {
-  padding-top: 72px;
+  padding-top: 64px;
 }
 .pt {
-  font-size: 120px;
+  font-size: 56px;
+  line-height: 1.05;
 }
 
 .art {
-  max-width: 760px;
+  max-width: 720px;
   margin: 0 auto;
 }
 .art p {
-  font-size: 19px;
+  font-size: 18px;
   color: #d3dbe5;
   margin: 0 0 24px;
   line-height: 1.7;
 }
 
 .q {
-  font-family: Anton, Impact, sans-serif;
-  font-size: 48px;
-  line-height: 1.1;
+  font-family: var(--font-anton), Impact, sans-serif;
+  font-size: 28px;
+  line-height: 1.2;
   color: var(--tu);
   border-top: 1px solid var(--ln);
   border-bottom: 1px solid var(--ln);
-  padding: 32px 0;
-  margin: 40px 0;
+  padding: 28px 0;
+  margin: 36px 0;
   text-transform: uppercase;
 }
 
@@ -695,7 +719,7 @@ a:hover {
 .g3 {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 40px 24px;
+  gap: 36px 28px;
 }
 
 .fm {
@@ -705,7 +729,7 @@ a:hover {
   background: var(--sf);
   border: 1px solid var(--ln);
   border-radius: 24px;
-  padding: 40px;
+  padding: 36px;
 }
 .fm label {
   display: block;
@@ -737,18 +761,18 @@ a:hover {
 
 .pg + .ft,
 .p > .ft {
-  margin-top: 96px;
+  margin-top: 80px;
 }
 
 .empty {
   border: 1px dashed #35527a;
   border-radius: 16px;
-  padding: 48px 32px;
+  padding: 40px 32px;
   text-align: center;
   color: var(--gr);
 }
 .empty h3 {
-  font-size: 28px;
+  font-size: 24px;
   margin: 0 0 8px;
 }
 .empty p {
@@ -759,7 +783,7 @@ a:hover {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: rgba(7, 17, 29, 0.96);
+  background: rgba(7, 17, 29, 0.97);
   backdrop-filter: blur(8px);
   display: flex;
   flex-direction: column;
@@ -768,14 +792,14 @@ a:hover {
 .mobileMenu nav {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 40px;
+  gap: 4px;
+  margin-top: 32px;
 }
 .mobileMenu nav a {
-  font-family: Anton, Impact, sans-serif;
-  font-size: 36px;
+  font-family: var(--font-anton), Impact, sans-serif;
+  font-size: 30px;
   text-transform: uppercase;
-  padding: 12px 0;
+  padding: 14px 0;
   border-bottom: 1px solid var(--ln);
   color: var(--tx);
 }
@@ -792,20 +816,29 @@ a:hover {
   display: none;
 }
 
+@media (max-width: 1100px) {
+  .g3 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .tl {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 @media (max-width: 900px) {
   .w {
     padding: 0 20px;
   }
   .bar {
-    height: 68px;
+    height: 64px;
     gap: 12px;
   }
   .nav {
     display: none;
   }
   .mono {
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
   }
   .burger {
     display: inline-flex;
@@ -814,23 +847,27 @@ a:hover {
     grid-template-columns: 1fr;
     min-height: 0;
     padding-top: 40px;
-    padding-bottom: 40px;
+    padding-bottom: 48px;
+    gap: 32px;
   }
   .hero::after {
-    font-size: 150px;
-    bottom: -24px;
+    font-size: 120px;
+    bottom: -18px;
   }
   .hero h1 {
-    font-size: 64px;
+    font-size: 44px;
+  }
+  .hero p {
+    font-size: 17px;
   }
   .vid {
     aspect-ratio: 16 / 10;
   }
   .sec {
-    padding-top: 64px;
+    padding-top: 56px;
   }
   .sh h2 {
-    font-size: 44px;
+    font-size: 30px;
   }
   .news,
   .rc,
@@ -843,29 +880,29 @@ a:hover {
     grid-row: auto;
   }
   .big .ph {
-    height: 260px;
+    height: 240px;
   }
   .big h3 {
-    font-size: 36px;
+    font-size: 26px;
   }
   .rc {
-    padding: 24px;
+    padding: 20px;
   }
   .rc h3 {
-    font-size: 42px;
+    font-size: 28px;
   }
   .tl {
     grid-template-columns: repeat(2, 1fr);
   }
-  .g3,
-  .fm {
+  .g3 {
     grid-template-columns: 1fr;
+    gap: 32px;
   }
   .pt {
-    font-size: 68px;
+    font-size: 40px;
   }
   .q {
-    font-size: 30px;
+    font-size: 22px;
   }
   .pg {
     padding-top: 40px;
@@ -874,13 +911,35 @@ a:hover {
     padding: 24px;
   }
   .hit {
-    gap: 36px;
+    gap: 32px;
   }
   .hit .lead h2 {
-    font-size: 84px;
+    font-size: 52px;
   }
   .n {
-    font-size: 48px;
-    width: 64px;
+    font-size: 38px;
+    width: 52px;
+  }
+  .row:first-child .n {
+    font-size: 44px;
+  }
+  .ft {
+    margin-top: 64px;
+  }
+  .fg {
+    gap: 32px;
+  }
+}
+
+@media (max-width: 480px) {
+  .g3 {
+    grid-template-columns: 1fr;
+  }
+  .tl {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  .hero h1 {
+    font-size: 38px;
   }
 }

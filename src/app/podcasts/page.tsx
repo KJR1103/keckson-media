@@ -4,13 +4,15 @@ import { Section, EmptyState } from "@/components/Section";
 import LiveBanner from "@/components/LiveBanner";
 import Thumb from "@/components/Thumb";
 import { getLiveState, getChannelVideos } from "@/lib/youtube";
+import { pageMetadata } from "@/lib/seo";
 
 export const revalidate = 600;
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: "Podcasts et directs",
-  description: "Les podcasts et les directs de Keckson Media.",
-};
+  description: "Écoutez les podcasts de Keckson Media et suivez nos directs, en direct sur YouTube.",
+  path: "/podcasts",
+});
 
 export default async function Podcasts() {
   const [live, videos] = await Promise.all([getLiveState(), getChannelVideos()]);

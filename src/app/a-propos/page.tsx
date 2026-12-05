@@ -1,5 +1,12 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "À propos",
+  description: "Découvrez Keckson Media, la voix de la culture guinéenne : notre mission et nos émissions.",
+  path: "/a-propos",
+});
 
 export default function APropos() {
   return (

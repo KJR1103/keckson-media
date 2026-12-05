@@ -1,6 +1,13 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { EmptyState } from "@/components/Section";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "Publicité et partenariats",
+  description: "Associez votre marque à Keckson Media : formats de visibilité, partenariats et dossier annonceurs.",
+  path: "/publicite",
+});
 
 export default function Publicite() {
   return (

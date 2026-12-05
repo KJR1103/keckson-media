@@ -3,13 +3,15 @@ import Footer from "@/components/Footer";
 import { Section, EmptyState } from "@/components/Section";
 import { VideoCard16x9, FeedUnavailable } from "@/components/VideoCards";
 import { getChannelVideos, formatDate, truncate } from "@/lib/youtube";
+import { pageMetadata } from "@/lib/seo";
 
 export const revalidate = 600;
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: "Toutes les vidéos",
-  description: "Toutes les vidéos de la chaîne YouTube Keckson Media.",
-};
+  description: "Toutes les vidéos de la chaîne YouTube Keckson Media, de la plus récente à la plus ancienne.",
+  path: "/videos",
+});
 
 export default async function Videos() {
   const videos = await getChannelVideos();

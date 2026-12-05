@@ -1,5 +1,12 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "Recherche",
+  description: "Recherchez articles, vidéos, rencontres, talents et podcasts sur Keckson Media.",
+  path: "/recherche",
+});
 
 export default function Recherche() {
   return (
