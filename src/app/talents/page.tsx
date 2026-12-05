@@ -1,5 +1,6 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import Breadcrumbs from "@/components/Breadcrumbs";
 import { Section, EmptyState } from "@/components/Section";
 import { pageMetadata } from "@/lib/seo";
 
@@ -13,14 +14,15 @@ export default function Talents() {
   return (
     <>
       <Header />
-      <main className="w pg">
+      <Breadcrumbs items={[{ name: "Accueil", href: "/" }, { name: "Talents" }]} />
+      <main className="w pg" id="main-content">
         <div className="meta">
           <b>Révélations</b>
         </div>
         <h1 className="hd pt" style={{ margin: "12px 0 20px" }}>
           Talents
         </h1>
-        <p style={{ color: "#A7B4C5", fontSize: 19, maxWidth: 620, margin: "0 0 48px" }}>
+        <p className="pageLead">
           Keckson Media révèle la jeune scène guinéenne.
         </p>
         <EmptyState title="Aucun talent pour le moment" text="Les talents seront présentés ici très bientôt." />

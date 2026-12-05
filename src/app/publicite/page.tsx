@@ -1,5 +1,6 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import Breadcrumbs from "@/components/Breadcrumbs";
 import { EmptyState } from "@/components/Section";
 import { pageMetadata } from "@/lib/seo";
 
@@ -13,7 +14,8 @@ export default function Publicite() {
   return (
     <>
       <Header />
-      <main className="w pg">
+      <Breadcrumbs items={[{ name: "Accueil", href: "/" }, { name: "Publicité et partenariats" }]} />
+      <main className="w pg" id="main-content">
         <div className="meta">
           <b>Espace partenaires</b>
         </div>

@@ -1,29 +1,48 @@
 import type { MetadataRoute } from "next";
+import { getChannelVideos, getHit10Videos, getRencontreVideos } from "@/lib/youtube";
+import { absoluteUrl } from "@/lib/seo";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://kecksonmedia.com";
+export const revalidate = 600;
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const routes = [
-    ["", 1.0],
-    ["/actualites", 0.9],
-    ["/videos", 0.9],
-    ["/rencontre", 0.8],
-    ["/hit10", 0.8],
-    ["/podcasts", 0.8],
-    ["/talents", 0.7],
-    ["/agenda", 0.6],
-    ["/a-propos", 0.5],
-    ["/contact", 0.5],
-    ["/publicite", 0.5],
-    ["/recherche", 0.4],
-    ["/mentions-legales", 0.2],
-    ["/confidentialite", 0.2],
-  ] as const;
+const routes = [
+  ["", 1.0, "weekly"],
+  ["/actualites", 0.9, "hourly"],
+  ["/videos", 0.9, "hourly"],
+  ["/rencontre", 0.8, "weekly"],
+  ["/hit10", 0.8, "weekly"],
+  ["/podcasts", 0.8, "weekly"],
+  ["/talents", 0.7, "monthly"],
+  ["/agenda", 0.6, "monthly"],
+  ["/a-propos", 0.5, "yearly"],
+  ["/contact", 0.5, "yearly"],
+  ["/publicite", 0.5, "monthly"],
+  ["/mentions-legales", 0.2, "yearly"],
+  ["/confidentialite", 0.2, "yearly"],
+] as const;
 
-  return routes.map(([path, priority]) => ({
-    url: `${SITE_URL}${path}`,
-    lastModified: new Date(),
-    changeFrequency: path === "" || path === "/actualites" ? "hourly" : "weekly",
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [channel, rencontre, hit10] = await Promise.all([
+    getChannelVideos(),
+    getRencontreVideos(),
+    getHit10Videos(),
+  ]);
+  const videos = [...(channel ?? []), ...(rencontre ?? []), ...(hit10 ?? [])];
+  const uniqueVideos = [...new Map(videos.map((video) => [video.id, video])).values()];
+
+  const pageEntries: MetadataRoute.Sitemap = routes.map(([path, priority, changeFrequency]) => ({
+    url: absoluteUrl(path),
+    changeFrequency,
     priority,
   }));
+
+  const videoEntries: MetadataRoute.Sitemap = uniqueVideos.map((video) => ({
+    url: absoluteUrl(`/videos/${encodeURIComponent(video.id)}`),
+    changeFrequency: "monthly",
+    priority: 0.7,
+    ...(video.published && Number.isFinite(Date.parse(video.published))
+      ? { lastModified: new Date(video.published) }
+      : {}),
+  }));
+
+  return [...pageEntries, ...videoEntries];
 }

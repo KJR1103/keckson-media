@@ -1,3 +1,8 @@
+import "server-only";
+import { cleanDisplayTitle } from "./youtube-media";
+
+export { watchUrl, shortsUrl, thumbUrl, thumbFallbackUrl } from "./youtube-media";
+
 export interface YouTubeVideo {
   id: string;
   title: string;
@@ -18,22 +23,6 @@ const RSS_REVALIDATE = 1800; // 30 min
 
 export const CHANNEL_URL = "https://www.youtube.com/@Keckson_Media";
 export const LIVE_URL = "https://www.youtube.com/@Keckson_Media/live";
-
-export function watchUrl(id: string) {
-  return `https://www.youtube.com/watch?v=${id}`;
-}
-
-export function shortsUrl(id: string) {
-  return `https://www.youtube.com/shorts/${id}`;
-}
-
-export function thumbUrl(id: string) {
-  return `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`;
-}
-
-export function thumbFallbackUrl(id: string) {
-  return `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
-}
 
 function decodeXmlEntities(text: string) {
   return text
@@ -71,7 +60,7 @@ async function getPlaylistVideos(playlistId: string): Promise<YouTubeVideo[] | n
   const videos = data.items
     .map((it) => ({
       id: it.contentDetails?.videoId ?? "",
-      title: it.snippet?.title ?? "",
+      title: cleanDisplayTitle(it.snippet?.title ?? ""),
       published: it.snippet?.publishedAt ?? "",
       description: it.snippet?.description ?? "",
     }))
@@ -87,7 +76,7 @@ async function searchByEventType(type: "live" | "upcoming"): Promise<YouTubeVide
   return data.items
     .map((it) => ({
       id: it.id?.videoId ?? "",
-      title: it.snippet?.title ?? "",
+      title: cleanDisplayTitle(it.snippet?.title ?? ""),
       published: it.snippet?.publishedAt ?? "",
     }))
     .filter((v) => v.id && v.title);
@@ -111,13 +100,24 @@ async function fetchFeed(url: string, revalidate: number): Promise<YouTubeVideo[
       const title = /<title>([^<]+)<\/title>/.exec(entry)?.[1];
       const published = /<published>([^<]+)<\/published>/.exec(entry)?.[1];
       if (id && title) {
-        videos.push({ id, title: decodeXmlEntities(title), published: published ?? "" });
+        videos.push({ id, title: cleanDisplayTitle(decodeXmlEntities(title)), published: published ?? "" });
       }
     }
     return videos;
   } catch {
     return null;
   }
+}
+
+export async function getVideoById(id: string): Promise<YouTubeVideo | null> {
+  if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
+
+  const [channel, rencontre, hit10] = await Promise.all([
+    getChannelVideos(),
+    getRencontreVideos(),
+    getHit10Videos(),
+  ]);
+  return [...(channel ?? []), ...(rencontre ?? []), ...(hit10 ?? [])].find((video) => video.id === id) ?? null;
 }
 
 export async function getChannelVideos(): Promise<YouTubeVideo[] | null> {
@@ -164,8 +164,4 @@ export function formatDate(iso: string) {
   } catch {
     return "";
   }
-}
-
-export function truncate(text: string, max: number) {
-  return text.length > max ? text.slice(0, max - 1) + "…" : text;
 }

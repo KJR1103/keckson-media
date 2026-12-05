@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 export const LIVE_URL = "https://www.youtube.com/@keckson_media/live";
 
 export const NAV_LINKS = [

@@ -1,5 +1,6 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import Breadcrumbs from "@/components/Breadcrumbs";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
@@ -12,7 +13,8 @@ export default function APropos() {
   return (
     <>
       <Header />
-      <main className="w pg">
+      <Breadcrumbs items={[{ name: "Accueil", href: "/" }, { name: "À propos" }]} />
+      <main className="w pg" id="main-content">
         <div className="meta">
           <b>Le média</b>
         </div>
@@ -21,7 +23,7 @@ export default function APropos() {
         </h1>
         <div className="art" style={{ paddingTop: 24 }}>
           <p>
-            <b style={{ color: "#F4F7FA" }}>Keckson Media est la voix de la culture guinéenne.</b>
+            <b className="textStrong">Keckson Media est la voix de la culture guinéenne.</b>
           </p>
           <p>
             Média digital, Keckson Media raconte la culture qui bouge : actualités, interviews,
