@@ -1,6 +1,6 @@
 import { SITE_URL, SITE_NAME } from "@/lib/seo";
 
-export default function OrganizationJsonLd() {
+export function OrganizationJsonLd() {
   const data = {
     "@context": "https://schema.org",
     "@type": "NewsMediaOrganization",
