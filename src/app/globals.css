@@ -1696,8 +1696,6 @@ a:hover {
 
 @media (max-width: 900px) {
   .news > .big { grid-column: 1 / -1; grid-row: auto; }
-  .partnerSlots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .partnerSlots span:nth-child(n + 4) { display: none; }
 }
 
 @media (max-width: 640px) {
@@ -1752,3 +1750,5 @@ html.modalOpen { overflow: hidden; }
 .modalDone p { max-width: 30rem; margin: 0 0 0.5rem; color: var(--gr); font-size: 1.05rem; }
 .doneIcon { display: grid; width: 84px; height: 84px; place-items: center; border-radius: 50%; background: var(--tu); color: var(--bg); animation: popIn 600ms cubic-bezier(0.3, 1.6, 0.5, 1) both, playPulse 2.2s 600ms ease-out infinite; }
 @keyframes popIn { from { transform: scale(0.3); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

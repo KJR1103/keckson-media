@@ -72,10 +72,22 @@ Google demande un « mot de passe d'application » (différent de votre mot de p
 4. Remplissez le formulaire « Devenir partenaire » en bas du site : vous devez recevoir l'e-mail dans votre Gmail
    (pensez à regarder dans **Promotions** ou **Spam** la première fois, et marquez-le « Non spam »).
 
-## Ajouter vos rédacteurs
+## Ajouter un administrateur, puis des rédacteurs
 
-Espace rédaction → **Équipe** → remplissez nom, e-mail, mot de passe provisoire, rôle **Rédacteur** → **Créer le compte**.
-La personne reçoit un e-mail de bienvenue ; communiquez-lui le mot de passe provisoire (par WhatsApp, par exemple).
+Espace rédaction → **Équipe** → nom, e-mail, mot de passe provisoire, puis le **rôle** :
+- **Administrateur** : mêmes droits que vous. Il peut à son tour créer des administrateurs et des rédacteurs.
+- **Rédacteur** : ne voit que **son** espace (tableau de bord, **ses** articles, son compte). Il n'a accès ni aux articles
+  des autres, ni aux talents, partenaires, messages ou à l'équipe.
+
+La personne reçoit un e-mail de bienvenue ; communiquez-lui le mot de passe provisoire, qu'elle change dans **Mon compte**.
+Un administrateur peut aussi changer le rôle, désactiver un compte ou réinitialiser un mot de passe. Personne ne peut
+modifier son propre rôle ni désactiver son propre compte.
+
+## Partenaires affichés sur le site
+
+Le site n'affiche **que** les partenaires ajoutés à la main dans **Espace rédaction → Partenaires** (nom, logo, site web).
+Aucun logo d'exemple ni emplacement « votre logo ici » : tant qu'aucun partenaire n'est ajouté, seule la ligne
+« Vous souhaitez travailler avec nous ? » et le formulaire sont visibles. Un partenaire peut être masqué ou supprimé à tout moment.
 
 ## Fonctionnement
 
@@ -93,3 +105,30 @@ La personne reçoit un e-mail de bienvenue ; communiquez-lui le mot de passe pro
 | `MAIL_TO` | Recevoir les formulaires sur une autre adresse que renekaba1103@gmail.com. |
 | `ADMIN_EMAIL` | Utiliser une autre adresse pour le compte administrateur initial. |
 | `RESEND_API_KEY` | Envoyer via Resend au lieu de Gmail. |
+
+---
+
+## Pour le développeur
+
+Stack : Next.js 16 (App Router, Server Actions, `proxy.ts`), Postgres (`postgres`), Vercel Blob, Nodemailer/Resend.
+
+| Élément | Emplacement |
+|---|---|
+| Adresse du propriétaire (défauts admin/e-mails) | `src/lib/server/settings.ts` |
+| Schéma SQL (créé au premier accès, idempotent) | `src/lib/server/db.ts` |
+| Sessions (cookie HMAC signé, mots de passe scrypt) | `src/lib/server/auth.ts` |
+| Actions admin (articles, validation, équipe, partenaires) | `src/app/admin/actions.ts` |
+| Formulaires publics (talents, partenaires, contact) | `src/app/actions/forms.ts` |
+| Gabarit e-mail HTML | `src/lib/server/email-template.ts` |
+| Images intégrées aux e-mails (régénérer : `npm run email-assets`) | `scripts/build-email-assets.mjs` |
+| Rubriques et classement automatique des vidéos | `src/lib/categories.ts` |
+| Format d'écriture des articles | `src/lib/content.ts` |
+
+En local : `cp .env.example .env.local`, renseigner `DATABASE_URL` (Postgres local ou Neon) et `ADMIN_PASSWORD`,
+puis `npm run dev`. Sans Blob, les fichiers sont écrits dans `public/uploads/` (dev uniquement ;
+`LOCAL_UPLOADS=1` pour l'autoriser avec `next start`). Sans `SMTP_PASS`/`RESEND_API_KEY`, les e-mails sont
+ignorés (avertissement dans la console) mais les demandes restent enregistrées en base.
+
+Sécurité : chaque page et action admin revérifie la session et le rôle en base (`requireUser`) ; `proxy.ts` ne fait
+qu'une redirection optimiste. Formulaires publics : pot de miel, délai minimal de remplissage, limite de 5 envois
+par 10 minutes et par IP (mémoire de l'instance).

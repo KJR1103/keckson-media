@@ -31,9 +31,10 @@ export default async function Partenaires() {
         <h1 className="hd pt pageIn" style={{ margin: "12px 0 20px" }}>Partenaires</h1>
         <p className="pageLead pageIn">
           Keckson Media accompagne les marques, institutions et organisateurs qui veulent parler à la jeunesse guinéenne
-          et à la diaspora. Découvrez nos partenaires et proposez-nous votre projet.
+          et à la diaspora. Présentez-nous votre projet.
         </p>
 
+        {partners.length > 0 && (
         <section className="sec" aria-labelledby="our-partners">
           <div className="sh rv">
             <div>
@@ -41,13 +42,7 @@ export default async function Partenaires() {
               <h2 className="hd" id="our-partners">Nos partenaires</h2>
             </div>
           </div>
-          {partners.length === 0 ? (
-            <div className="empty rv">
-              <h3 className="hd">Votre marque pourrait être la première</h3>
-              <p>Rejoignez l&apos;aventure Keckson Media dès aujourd&apos;hui.</p>
-            </div>
-          ) : (
-            <div className="partnerGrid">
+          <div className="partnerGrid">
               {partners.map((p) => {
                 const inner = (
                   <>
@@ -66,9 +61,9 @@ export default async function Partenaires() {
                   <div key={p.id} className="partnerTile rv">{inner}</div>
                 );
               })}
-            </div>
-          )}
+          </div>
         </section>
+        )}
 
         <section className="sec" aria-labelledby="offers-title">
           <div className="sh rv">
