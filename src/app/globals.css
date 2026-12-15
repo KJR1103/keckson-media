@@ -1750,3 +1750,10 @@ html.modalOpen { overflow: hidden; }
 @keyframes popIn { from { transform: scale(0.3); opacity: 0; } to { transform: none; opacity: 1; } }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Galerie de photos dans un article */
+.artBody .gallery .galleryGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
+.artBody .gallery.n3 .galleryGrid { grid-template-columns: repeat(3, 1fr); }
+.artBody .gallery.n1 .galleryGrid { grid-template-columns: 1fr; }
+.artBody .gallery .galleryGrid img { width: 100%; height: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 0.5rem; }
+@media (max-width: 640px) { .artBody .gallery.n3 .galleryGrid { grid-template-columns: repeat(2, 1fr); } }

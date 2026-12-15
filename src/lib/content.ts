@@ -3,6 +3,7 @@
  *   ## Intertitre          ### Sous-titre
  *   > Citation             - Élément de liste
  *   ![Légende](url-image)  [[video:url-vidéo-ou-youtube|Légende]]
+ *   [[galerie:url1 url2 url3|Légende]]  — plusieurs photos côte à côte
  *   **gras**  *italique*  [lien](https://…)
  * Les paragraphes sont séparés par une ligne vide.
  */
@@ -20,7 +21,8 @@ export type Block =
   | { t: "quote"; c: Inline[] }
   | { t: "ul"; items: Inline[][] }
   | { t: "img"; src: string; caption: string }
-  | { t: "video"; src: string; caption: string };
+  | { t: "video"; src: string; caption: string }
+  | { t: "gallery"; srcs: string[]; caption: string };
 
 export function isSafeUrl(url: string) {
   return /^https:\/\//i.test(url) || /^\/(?!\/)/.test(url);
@@ -71,7 +73,12 @@ export function parseContent(source: string): Block[] {
     }
     const img = /^!\[([^\]]*)\]\(([^)\s]+)\)$/.exec(line);
     const video = /^\[\[video:([^|\]]+)(?:\|([^\]]*))?\]\]$/.exec(line);
-    if (img && isSafeUrl(img[2])) {
+    const gallery = /^\[\[galerie:([^|\]]+)(?:\|([^\]]*))?\]\]$/.exec(line);
+    const gallerySrcs = gallery ? gallery[1].trim().split(/\s+/).filter(isSafeUrl) : [];
+    if (gallerySrcs.length) {
+      flush();
+      blocks.push({ t: "gallery", srcs: gallerySrcs.slice(0, 12), caption: (gallery?.[2] ?? "").trim() });
+    } else if (img && isSafeUrl(img[2])) {
       flush();
       blocks.push({ t: "img", src: img[2], caption: img[1] });
     } else if (video && isSafeUrl(video[1].trim())) {
@@ -107,7 +114,7 @@ export function parseContent(source: string): Block[] {
 export function plainText(source: string) {
   return source
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
-    .replace(/\[\[video:[^\]]*\]\]/g, "")
+    .replace(/\[\[(?:video|galerie):[^\]]*\]\]/g, "")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/[*#>]/g, "")
     .replace(/\s+/g, " ")

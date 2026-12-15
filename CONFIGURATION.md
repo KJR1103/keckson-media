@@ -128,6 +128,11 @@ Aucun logo d'exemple ni emplacement « votre logo ici » : tant qu'aucun partena
   **Soumettre la modification**. La version en ligne reste visible ; l'administrateur reçoit un e-mail
   « Modification à valider », voit les champs changés et clique sur **Appliquer la modification** ou **Renvoyer pour
   corrections**. Une personne autorisée à publier peut aussi modifier directement (« Mettre à jour en ligne »).
+- **Photos** : la **photo principale** (en haut de l'article, format 16:9 conseillé) et des **photos dans le texte**,
+  placées où l'on veut (« Après le paragraphe 1 », « Après le paragraphe 2 »…), seules ou **côte à côte en galerie**.
+  Chaque photo passe par une fenêtre de **recadrage** : format (original, 16:9, 4:3, carré, portrait), zoom,
+  rotation, redressement et légende. Le panneau « Photos dans l'article » permet ensuite de **recadrer**, **déplacer**
+  ou **retirer** chaque photo.
 - **Réglages avancés (administrateurs)** : dans l'éditeur, panneau « Réglages avancés » pour changer l'**auteur affiché**,
   la **date de publication** et l'**adresse (URL)** de l'article. Une ancienne adresse redirige automatiquement vers la nouvelle.
 
