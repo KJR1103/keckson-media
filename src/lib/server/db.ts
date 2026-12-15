@@ -114,6 +114,12 @@ CREATE TABLE IF NOT EXISTS talents (
 
 -- Comptes : permissions individuelles, invitations, sessions révocables
 ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
+-- Modification proposée d'un article déjà publié (la version en ligne reste visible jusqu'à validation).
+ALTER TABLE articles ADD COLUMN IF NOT EXISTS revision JSONB;
+ALTER TABLE articles ADD COLUMN IF NOT EXISTS revision_status TEXT;
+ALTER TABLE articles ADD COLUMN IF NOT EXISTS revision_by INTEGER REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE articles ADD COLUMN IF NOT EXISTS revision_at TIMESTAMPTZ;
+ALTER TABLE articles ADD COLUMN IF NOT EXISTS revision_note TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS permissions TEXT[];
 ALTER TABLE users ADD COLUMN IF NOT EXISTS is_owner BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS session_version INTEGER NOT NULL DEFAULT 1;

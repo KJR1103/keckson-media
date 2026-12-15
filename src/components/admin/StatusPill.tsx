@@ -3,6 +3,7 @@ const LABELS: Record<string, string> = {
   en_attente: "À valider",
   publie: "Publié",
   refuse: "À retravailler",
+  modif: "Modif. à valider",
   nouveau: "Nouveau",
   retenu: "Retenu",
   en_cours: "En discussion",
@@ -11,5 +12,5 @@ const LABELS: Record<string, string> = {
 };
 
 export function StatusPill({ status }: { status: string }) {
-  return <span className={`pill s-${status}`}>{LABELS[status] ?? status}</span>;
+  return <span className={`pill s-${status === "modif" ? "en_attente" : status}`}>{LABELS[status] ?? status}</span>;
 }
