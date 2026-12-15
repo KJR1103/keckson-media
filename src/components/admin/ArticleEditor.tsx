@@ -1,0 +1,340 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { saveArticle } from "@/app/admin/actions";
+import { CATEGORIES } from "@/lib/categories";
+import { youtubeIdFromUrl } from "@/lib/content";
+import ArticleBody from "@/components/ArticleBody";
+import LiteVideo from "@/components/LiteVideo";
+import { Field, FormMessage, SubmitButton, useServerForm } from "@/components/forms/FormBits";
+import { uploadMedia } from "./upload";
+
+export interface EditorArticle {
+  id: number;
+  title: string;
+  excerpt: string;
+  content: string;
+  category: string;
+  cover_url: string | null;
+  video_url: string | null;
+  featured: boolean;
+  status: string;
+}
+
+interface Props {
+  article?: EditorArticle;
+  role: "admin" | "redacteur";
+  channelVideos: { id: string; title: string }[];
+  blobEnabled: boolean;
+  storageAvailable: boolean;
+  readOnly?: boolean;
+}
+
+const TEMPLATE = `Rédigez ici l'introduction de votre article.
+
+## Intertitre
+
+Développez votre sujet. Utilisez **le gras** pour les mots importants.
+
+> Une citation forte de la personne interviewée.
+`;
+
+export default function ArticleEditor({ article, role, channelVideos, blobEnabled, storageAvailable, readOnly }: Props) {
+  const { state, onSubmit, pending } = useServerForm(saveArticle);
+  const e = state.errors ?? {};
+  const [title, setTitle] = useState(article?.title ?? "");
+  const [excerpt, setExcerpt] = useState(article?.excerpt ?? "");
+  const [category, setCategory] = useState(article?.category ?? "");
+  const [content, setContent] = useState(article?.content ?? (article ? "" : TEMPLATE));
+  const [cover, setCover] = useState(article?.cover_url ?? "");
+  const [video, setVideo] = useState(article?.video_url ?? "");
+  const [tab, setTab] = useState<"write" | "preview">("write");
+  const [progress, setProgress] = useState<{ label: string; pct: number } | null>(null);
+  const [uploadError, setUploadError] = useState("");
+  const textRef = useRef<HTMLTextAreaElement>(null);
+
+  const insert = (before: string, after = "", placeholder = "") => {
+    const el = textRef.current;
+    if (!el) return;
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const selected = content.slice(start, end) || placeholder;
+    const next = content.slice(0, start) + before + selected + after + content.slice(end);
+    setContent(next);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(start + before.length, start + before.length + selected.length);
+    });
+  };
+
+  const insertBlock = (block: string) => {
+    const el = textRef.current;
+    const pos = el?.selectionEnd ?? content.length;
+    const prefix = content.slice(0, pos).replace(/\n*$/, "");
+    const next = `${prefix}${prefix ? "\n\n" : ""}${block}\n\n${content.slice(pos).replace(/^\n*/, "")}`;
+    setContent(next);
+  };
+
+  const doUpload = async (file: File, label: string) => {
+    setUploadError("");
+    setProgress({ label, pct: 0 });
+    try {
+      const url = await uploadMedia(file, blobEnabled, (pct) => setProgress({ label, pct }));
+      return url;
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : "Échec de l'envoi du fichier.");
+      return null;
+    } finally {
+      setProgress(null);
+    }
+  };
+
+  const pick = (accept: string, cb: (file: File) => void) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = accept;
+    input.onchange = () => {
+      const file = input.files?.[0];
+      if (file) cb(file);
+    };
+    input.click();
+  };
+
+  const isPublished = article?.status === "publie";
+  const ytPreview = video ? youtubeIdFromUrl(video) : null;
+
+  return (
+    <form onSubmit={onSubmit} className="editor" noValidate>
+      {article && <input type="hidden" name="id" value={article.id} />}
+      <input type="hidden" name="content" value={content} />
+      <input type="hidden" name="cover_url" value={cover} />
+      <input type="hidden" name="video_url" value={video} />
+
+      <div className="editorMain">
+        <div className="fm plain">
+          <Field name="title" label="Titre *" full error={e.title}>
+            <input id="title" name="title" value={title} onChange={(ev) => setTitle(ev.target.value)} maxLength={200} disabled={readOnly} placeholder="Un titre clair et accrocheur" className="bigInput" />
+          </Field>
+          <Field name="excerpt" label="Chapô (résumé affiché sous le titre) *" full error={e.excerpt} hint={`${excerpt.length}/400`}>
+            <textarea id="excerpt" name="excerpt" rows={2} value={excerpt} onChange={(ev) => setExcerpt(ev.target.value)} maxLength={400} disabled={readOnly} />
+          </Field>
+        </div>
+
+        <div className="editorBox">
+          <div className="editorTabs" role="tablist">
+            <button type="button" role="tab" aria-selected={tab === "write"} onClick={() => setTab("write")}>Rédiger</button>
+            <button type="button" role="tab" aria-selected={tab === "preview"} onClick={() => setTab("preview")}>Aperçu</button>
+          </div>
+          {tab === "write" ? (
+            <>
+              {!readOnly && (
+                <div className="toolbar" aria-label="Mise en forme">
+                  <button type="button" onClick={() => insert("**", "**", "texte en gras")} title="Gras"><b>G</b></button>
+                  <button type="button" onClick={() => insert("*", "*", "texte en italique")} title="Italique"><i>I</i></button>
+                  <button type="button" onClick={() => insertBlock("## Intertitre")} title="Intertitre">H2</button>
+                  <button type="button" onClick={() => insertBlock("### Sous-titre")} title="Sous-titre">H3</button>
+                  <button type="button" onClick={() => insertBlock("> Citation")} title="Citation">❝</button>
+                  <button type="button" onClick={() => insertBlock("- Premier point\n- Deuxième point")} title="Liste">• Liste</button>
+                  <button type="button" onClick={() => insert("[", "](https://)", "texte du lien")} title="Lien">🔗 Lien</button>
+                  <span className="sep" />
+                  <button
+                    type="button"
+                    disabled={!storageAvailable || !!progress}
+                    onClick={() =>
+                      pick("image/*", async (file) => {
+                        const url = await doUpload(file, "Photo");
+                        if (url) insertBlock(`![${file.name.replace(/\.[^.]+$/, "")}](${url})`);
+                      })
+                    }
+                  >
+                    📷 Photo
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!storageAvailable || !!progress}
+                    onClick={() =>
+                      pick("video/mp4,video/webm,video/quicktime", async (file) => {
+                        const url = await doUpload(file, "Vidéo");
+                        if (url) insertBlock(`[[video:${url}|Légende de la vidéo]]`);
+                      })
+                    }
+                  >
+                    🎬 Vidéo
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const url = window.prompt("Lien YouTube de la vidéo à insérer :");
+                      if (url && youtubeIdFromUrl(url)) insertBlock(`[[video:https://www.youtube.com/watch?v=${youtubeIdFromUrl(url)}|Légende]]`);
+                    }}
+                  >
+                    ▶ YouTube
+                  </button>
+                </div>
+              )}
+              <textarea
+                ref={textRef}
+                className="editorText"
+                value={content}
+                onChange={(ev) => setContent(ev.target.value)}
+                rows={22}
+                disabled={readOnly}
+                aria-label="Contenu de l'article"
+                aria-invalid={!!e.content}
+              />
+              {e.content && <small className="err">{e.content}</small>}
+              <details className="help">
+                <summary>Aide à la mise en forme</summary>
+                <ul>
+                  <li><code>## Intertitre</code> — titre de partie</li>
+                  <li><code>**gras**</code>, <code>*italique*</code>, <code>[texte](https://lien)</code></li>
+                  <li><code>&gt; citation</code> — mise en avant turquoise</li>
+                  <li>Laissez une ligne vide entre deux paragraphes.</li>
+                  <li>Les boutons Photo / Vidéo envoient le fichier et l&apos;insèrent à l&apos;endroit du curseur.</li>
+                </ul>
+              </details>
+            </>
+          ) : (
+            <div className="previewPane">
+              <div className="artHead">
+                <span className="catBadge static">{CATEGORIES.find((c) => c.slug === category)?.label ?? "Rubrique"}</span>
+                <h1 className="hd pt">{title || "Titre de l'article"}</h1>
+                {excerpt && <p className="chapo">{excerpt}</p>}
+              </div>
+              {video ? (
+                <LiteVideo src={video} title={title} poster={cover || null} />
+              ) : cover ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="artCover" src={cover} alt="" />
+              ) : null}
+              <div className="art"><ArticleBody content={content} title={title} /></div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <aside className="editorSide">
+        <div className="panel">
+          <h3>Publication</h3>
+          <FormMessage state={state} />
+          {progress && (
+            <div className="progress" role="status">
+              <span>Envoi {progress.label.toLowerCase()}… {progress.pct}%</span>
+              <i style={{ width: `${progress.pct}%` }} />
+            </div>
+          )}
+          {uploadError && <p className="err">{uploadError}</p>}
+          {!readOnly && (
+            <div className="actionsCol">
+              {role === "admin" ? (
+                <>
+                  <SubmitButton pending={pending} name="intent" value="publish" label={isPublished ? "Mettre à jour en ligne" : "Publier maintenant"} pendingLabel="Enregistrement…" />
+                  {!isPublished && <SubmitButton pending={pending} className="btn ghost" name="intent" value="draft" label="Enregistrer le brouillon" pendingLabel="…" />}
+                </>
+              ) : (
+                <>
+                  <SubmitButton pending={pending} name="intent" value="submit" label="Soumettre à validation" pendingLabel="Envoi…" />
+                  <SubmitButton pending={pending} className="btn ghost" name="intent" value="draft" label="Enregistrer le brouillon" pendingLabel="…" />
+                  <p className="hint">Votre article sera relu par un administrateur avant d&apos;être publié.</p>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="panel">
+          <h3>Rubrique *</h3>
+          <div className="catPick">
+            {CATEGORIES.map((c) => (
+              <label key={c.slug} className={category === c.slug ? "on" : ""} style={{ "--c": c.color } as React.CSSProperties}>
+                <input type="radio" name="category" value={c.slug} checked={category === c.slug} onChange={() => setCategory(c.slug)} disabled={readOnly} />
+                {c.label}
+              </label>
+            ))}
+          </div>
+          {e.category && <small className="err">{e.category}</small>}
+          {role === "admin" && (
+            <label className="check" style={{ marginTop: 12 }}>
+              <input type="checkbox" name="featured" defaultChecked={article?.featured} disabled={readOnly} />
+              <span>Mettre à la une</span>
+            </label>
+          )}
+        </div>
+
+        <div className="panel">
+          <h3>Image de couverture</h3>
+          {cover ? (
+            <div className="coverPrev">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={cover} alt="Couverture" />
+              {!readOnly && <button type="button" className="linkBtn" onClick={() => setCover("")}>Retirer</button>}
+            </div>
+          ) : (
+            !readOnly && (
+              <button
+                type="button"
+                className="dropBtn"
+                disabled={!storageAvailable || !!progress}
+                onClick={() => pick("image/*", async (file) => {
+                  const url = await doUpload(file, "Couverture");
+                  if (url) setCover(url);
+                })}
+              >
+                + Ajouter une photo
+              </button>
+            )
+          )}
+          {!storageAvailable && <p className="hint">Stockage de fichiers non configuré : collez l&apos;URL d&apos;une image.</p>}
+          {!readOnly && (
+            <input className="smallInput" placeholder="…ou collez l'URL d'une image (https://)" value={cover} onChange={(ev) => setCover(ev.target.value.trim())} />
+          )}
+          {e.cover_url && <small className="err">{e.cover_url}</small>}
+        </div>
+
+        <div className="panel">
+          <h3>Vidéo principale</h3>
+          {channelVideos.length > 0 && !readOnly && (
+            <>
+              <label className="miniLabel" htmlFor="yt-pick">Choisir une vidéo de la chaîne YouTube</label>
+              <select
+                id="yt-pick"
+                className="smallInput"
+                value={ytPreview && channelVideos.some((v) => v.id === ytPreview) ? ytPreview : ""}
+                onChange={(ev) => setVideo(ev.target.value ? `https://www.youtube.com/watch?v=${ev.target.value}` : "")}
+              >
+                <option value="">— Aucune —</option>
+                {channelVideos.map((v) => (
+                  <option key={v.id} value={v.id}>{v.title.slice(0, 80)}</option>
+                ))}
+              </select>
+            </>
+          )}
+          {!readOnly && (
+            <>
+              <label className="miniLabel" htmlFor="video-url">…ou un lien YouTube / fichier vidéo</label>
+              <input id="video-url" className="smallInput" placeholder="https://youtu.be/…" value={video} onChange={(ev) => setVideo(ev.target.value.trim())} />
+              <button
+                type="button"
+                className="dropBtn"
+                disabled={!storageAvailable || !!progress}
+                onClick={() => pick("video/mp4,video/webm,video/quicktime", async (file) => {
+                  const url = await doUpload(file, "Vidéo");
+                  if (url) setVideo(url);
+                })}
+              >
+                + Téléverser une vidéo
+              </button>
+            </>
+          )}
+          {video && (
+            <div style={{ marginTop: 10 }}>
+              <LiteVideo src={video} title="Aperçu" />
+              {!readOnly && <button type="button" className="linkBtn" onClick={() => setVideo("")}>Retirer la vidéo</button>}
+            </div>
+          )}
+          {e.video_url && <small className="err">{e.video_url}</small>}
+        </div>
+      </aside>
+    </form>
+  );
+}

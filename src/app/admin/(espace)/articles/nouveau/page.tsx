@@ -1,0 +1,27 @@
+import ArticleEditor from "@/components/admin/ArticleEditor";
+import { requireUser } from "@/lib/server/auth";
+import { isBlobConfigured, isStorageAvailable } from "@/lib/server/storage";
+import { getChannelVideos } from "@/lib/youtube";
+
+export const metadata = { title: "Nouvel article" };
+
+export default async function NewArticle() {
+  const user = await requireUser();
+  const videos = (await getChannelVideos()) ?? [];
+  return (
+    <>
+      <header className="admHead">
+        <div>
+          <span className="kickLine">Rédaction</span>
+          <h1 className="hd">Nouvel article</h1>
+        </div>
+      </header>
+      <ArticleEditor
+        role={user.role}
+        channelVideos={videos.slice(0, 50).map((v) => ({ id: v.id, title: v.title }))}
+        blobEnabled={isBlobConfigured()}
+        storageAvailable={isStorageAvailable()}
+      />
+    </>
+  );
+}

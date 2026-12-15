@@ -1,0 +1,113 @@
+import Link from "next/link";
+import { requireUser } from "@/lib/server/auth";
+import { db } from "@/lib/server/db";
+import { isMailConfigured } from "@/lib/server/mailer";
+import { isBlobConfigured, isStorageAvailable } from "@/lib/server/storage";
+import { categoryLabel } from "@/lib/categories";
+import { formatDateTimeFr } from "@/lib/dates";
+import { StatusPill } from "@/components/admin/StatusPill";
+
+export const metadata = { title: "Tableau de bord" };
+
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ refus?: string }> }) {
+  const user = await requireUser();
+  const { refus } = await searchParams;
+  const sql = await db();
+  const isAdmin = user.role === "admin";
+  const mine = isAdmin ? sql`` : sql`WHERE author_id = ${user.id}`;
+
+  const [stats] = await sql<{ publie: number; en_attente: number; brouillon: number; refuse: number }[]>`
+    SELECT
+      COUNT(*) FILTER (WHERE status = 'publie')::int AS publie,
+      COUNT(*) FILTER (WHERE status = 'en_attente')::int AS en_attente,
+      COUNT(*) FILTER (WHERE status = 'brouillon')::int AS brouillon,
+      COUNT(*) FILTER (WHERE status = 'refuse')::int AS refuse
+    FROM articles ${mine}
+  `;
+  const queue = await sql<{ id: number; title: string; category: string; status: string; author_name: string | null; updated_at: Date }[]>`
+    SELECT a.id, a.title, a.category, a.status, u.name AS author_name, a.updated_at
+    FROM articles a LEFT JOIN users u ON u.id = a.author_id
+    ${isAdmin ? sql`WHERE a.status = 'en_attente'` : sql`WHERE a.author_id = ${user.id}`}
+    ORDER BY a.updated_at DESC LIMIT 8
+  `;
+  const extra = isAdmin
+    ? (
+        await sql<{ talents: number; requests: number; messages: number; team: number }[]>`
+          SELECT (SELECT COUNT(*) FROM talents WHERE status = 'nouveau')::int AS talents,
+                 (SELECT COUNT(*) FROM partner_requests WHERE status = 'nouveau')::int AS requests,
+                 (SELECT COUNT(*) FROM contact_messages WHERE created_at > NOW() - INTERVAL '7 days')::int AS messages,
+                 (SELECT COUNT(*) FROM users WHERE active)::int AS team`
+      )[0]
+    : null;
+
+  const checks = isAdmin
+    ? [
+        { ok: true, label: "Base de données reliée" },
+        { ok: isMailConfigured(), label: "Envoi des e-mails (formulaires → votre boîte)" },
+        { ok: isBlobConfigured() || isStorageAvailable(), label: isBlobConfigured() ? "Stockage photos & vidéos (Vercel Blob)" : "Stockage photos & vidéos (local, développement)" },
+        { ok: Boolean(process.env.YOUTUBE_API_KEY), label: "API YouTube" },
+      ]
+    : [];
+
+  return (
+    <>
+      <header className="admHead">
+        <div>
+          <span className="kickLine">Bonjour {user.name.split(" ")[0]} 👋</span>
+          <h1 className="hd">Tableau de bord</h1>
+        </div>
+        <Link className="btn" href="/admin/articles/nouveau">+ Rédiger un article</Link>
+      </header>
+      {refus && <div className="formMsg ko">Cette section est réservée aux administrateurs.</div>}
+
+      <div className="statGrid">
+        <Link href="/admin/articles?statut=publie" className="stat" style={{ "--c": "#18bda5" } as React.CSSProperties}><b>{stats.publie}</b><span>Publiés</span></Link>
+        <Link href="/admin/articles?statut=en_attente" className="stat" style={{ "--c": "#f2b134" } as React.CSSProperties}><b>{stats.en_attente}</b><span>En attente de validation</span></Link>
+        <Link href="/admin/articles?statut=brouillon" className="stat" style={{ "--c": "#a7b4c5" } as React.CSSProperties}><b>{stats.brouillon}</b><span>Brouillons</span></Link>
+        <Link href="/admin/articles?statut=refuse" className="stat" style={{ "--c": "#f87171" } as React.CSSProperties}><b>{stats.refuse}</b><span>À retravailler</span></Link>
+      </div>
+
+      <section className="admCard">
+        <div className="cardHead">
+          <h2>{isAdmin ? "Articles à valider" : "Mes derniers articles"}</h2>
+          <Link className="more" href={isAdmin ? "/admin/articles?statut=en_attente" : "/admin/articles"}>Tout voir →</Link>
+        </div>
+        {queue.length === 0 ? (
+          <p className="mutedText">{isAdmin ? "Aucun article en attente. 🎉" : "Vous n'avez pas encore d'article. Lancez-vous !"}</p>
+        ) : (
+          <ul className="rowList">
+            {queue.map((a) => (
+              <li key={a.id}>
+                <Link href={`/admin/articles/${a.id}`}>
+                  <b>{a.title}</b>
+                  <small>{categoryLabel(a.category)} · {a.author_name ?? "—"} · {formatDateTimeFr(a.updated_at)}</small>
+                </Link>
+                <StatusPill status={a.status} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {extra && (
+        <div className="statGrid small">
+          <Link href="/admin/talents" className="stat"><b>{extra.talents}</b><span>Nouvelles candidatures talents</span></Link>
+          <Link href="/admin/partenaires" className="stat"><b>{extra.requests}</b><span>Demandes de partenariat</span></Link>
+          <Link href="/admin/messages" className="stat"><b>{extra.messages}</b><span>Messages (7 jours)</span></Link>
+          <Link href="/admin/utilisateurs" className="stat"><b>{extra.team}</b><span>Membres de l&apos;équipe</span></Link>
+        </div>
+      )}
+
+      {checks.length > 0 && (
+        <section className="admCard">
+          <div className="cardHead"><h2>État de la configuration</h2></div>
+          <ul className="checks">
+            {checks.map((c) => (
+              <li key={c.label} className={c.ok ? "ok" : "ko"}>{c.ok ? "✓" : "!"} {c.label}{c.ok ? "" : " — à configurer"}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
