@@ -7,4 +7,5 @@ export const NAV_LINKS = [
   { href: "/hit10", label: "Hit 10" },
   { href: "/talents", label: "Talents" },
   { href: "/podcasts", label: "Podcasts" },
+  { href: "/partenaires", label: "Partenaires" },
 ];

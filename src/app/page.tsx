@@ -6,6 +6,9 @@ import Ticker from "@/components/Ticker";
 import { Section, EmptyState } from "@/components/Section";
 import { FeedUnavailable, VideoCard16x9, WatchButton } from "@/components/VideoCards";
 import Thumb from "@/components/Thumb";
+import ArticleCard from "@/components/ArticleCard";
+import CategoryNav from "@/components/CategoryNav";
+import { getPublishedArticles } from "@/lib/server/data";
 import {
   getChannelVideos,
   getRencontreVideos,
@@ -17,17 +20,18 @@ import {
 export const revalidate = 600;
 
 export default async function Home() {
-  const [channel, rencontres, hits, live] = await Promise.all([
+  const [channel, rencontres, hits, live, articles] = await Promise.all([
     getChannelVideos(),
     getRencontreVideos(),
     getHit10Videos(),
     getLiveState(),
+    getPublishedArticles({ limit: 5 }),
   ]);
 
   const latest = channel?.slice(0, 6) ?? [];
   const featured = latest[0] ?? null;
   const newsVideos = latest.slice(1, 6);
-  const tickerItems = latest.map((video) => video.title);
+  const tickerItems = [...articles.map((a) => a.title), ...latest.map((video) => video.title)].slice(0, 10);
   const usedIds = new Set(latest.map((video) => video.id));
   const rencontreFeatured = rencontres?.find((video) => !usedIds.has(video.id)) ?? null;
 
@@ -60,11 +64,20 @@ export default async function Home() {
       )}
       <main className="w" id="main-content">
         <Section kicker="À la une" title="Actualités" href="/actualites" linkLabel="Toutes les actualités">
-          {newsVideos.length === 0 ? (
+          <CategoryNav />
+          {articles.length > 0 ? (
+            <div className="news" style={{ marginTop: "1.5rem" }}>
+              {articles.map((a, i) => (
+                <div className={i === 0 ? "rv big" : "rv"} key={a.id}>
+                  <ArticleCard article={a} big={i === 0} />
+                </div>
+              ))}
+            </div>
+          ) : newsVideos.length === 0 ? (
             <EmptyState title="Nouvelles vidéos à venir" text="Retrouvez la dernière publication dans le reportage à la une." />
           ) : (
-            <div className="news">
-              <article className="big">
+            <div className="news" style={{ marginTop: "1.5rem" }}>
+              <article className="big rv">
                 <Link className="ph" href={`/videos/${encodeURIComponent(newsVideos[0].id)}`} aria-label={`Voir la vidéo : ${newsVideos[0].title}`}>
                   <Thumb videoId={newsVideos[0].id} alt="" />
                 </Link>
@@ -75,12 +88,14 @@ export default async function Home() {
                 <p className="mutedText">La dernière publication de la chaîne Keckson Media.</p>
               </article>
               {newsVideos.slice(1).map((video) => (
-                <VideoCard16x9 key={video.id} videoId={video.id} title={video.title}>
-                  <div className="meta" style={{ marginTop: 12 }}>
-                    <b>Keckson Media</b> · {formatDate(video.published)}
-                  </div>
-                  <h3 className="hd">{video.title}</h3>
-                </VideoCard16x9>
+                <div className="rv" key={video.id}>
+                  <VideoCard16x9 videoId={video.id} title={video.title}>
+                    <div className="meta" style={{ marginTop: 12 }}>
+                      <b>Keckson Media</b> · {formatDate(video.published)}
+                    </div>
+                    <h3 className="hd">{video.title}</h3>
+                  </VideoCard16x9>
+                </div>
               ))}
             </div>
           )}
@@ -90,7 +105,7 @@ export default async function Home() {
           {!rencontreFeatured ? (
             <FeedUnavailable what="Les nouvelles rencontres" />
           ) : (
-            <div className="rc">
+            <div className="rc rv">
               <Link className="ph" href={`/videos/${encodeURIComponent(rencontreFeatured.id)}`} aria-label={`Voir la vidéo : ${rencontreFeatured.title}`}>
                 <Thumb videoId={rencontreFeatured.id} alt="" />
               </Link>
@@ -107,7 +122,7 @@ export default async function Home() {
         </Section>
 
         <section className="sec" aria-labelledby="home-hit10-title">
-          <div className="hit">
+          <div className="hit rv">
             <div className="lead">
               <div className="meta">
                 <b>Classement mensuel</b>
@@ -149,9 +164,15 @@ export default async function Home() {
         </section>
 
         <Section kicker="Révélations" title="Talents" href="/talents" linkLabel="Découvrir les talents">
-          <EmptyState title="Bientôt" text="Les talents révélés par Keckson Media seront présentés ici." />
-          <div className="talentAction">
-            <Link className="btn ghost" href="/talents#soumettre">Soumettre un talent</Link>
+          <div className="talentPromo rv">
+            <div>
+              <h3 className="hd">Tu as du talent&nbsp;? Montre-le.</h3>
+              <p>Musique, danse, humour, mode, création… Envoie ta candidature ou recommande un artiste : la rédaction étudie chaque proposition.</p>
+            </div>
+            <div className="talentAction">
+              <Link className="btn shine" href="/talents#soumettre">Soumettre un talent</Link>
+              <Link className="btn ghost" href="/talents">Voir les révélations</Link>
+            </div>
           </div>
         </Section>
 
@@ -187,7 +208,6 @@ export default async function Home() {
           )}
         </Section>
 
-        <div className="ad">Espace partenaire</div>
       </main>
       <Footer />
     </>

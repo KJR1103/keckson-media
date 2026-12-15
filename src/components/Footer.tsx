@@ -1,7 +1,11 @@
 import Link from "next/link";
+import PartnersBand from "./PartnersBand";
+import { CATEGORIES } from "@/lib/categories";
 
 export default function Footer() {
   return (
+    <>
+    <PartnersBand />
     <footer className="ft">
       <div className="w">
         <div className="fg">
@@ -17,6 +21,9 @@ export default function Footer() {
             <h4>Rubriques</h4>
             <ul>
               <li><Link href="/actualites">Actualités</Link></li>
+              {CATEGORIES.slice(0, 5).map((c) => (
+                <li key={c.slug}><Link href={`/actualites/${c.slug}`}>{c.label}</Link></li>
+              ))}
               <li><Link href="/talents">Talents</Link></li>
               <li><Link href="/agenda">Programmes TV</Link></li>
             </ul>
@@ -36,7 +43,9 @@ export default function Footer() {
             <ul>
               <li><a href="https://www.youtube.com/@keckson_media" target="_blank" rel="noopener noreferrer">YouTube</a></li>
               <li><Link href="/contact">Contact</Link></li>
-              <li><Link href="/publicite">Publicité et partenariats</Link></li>
+              <li><Link href="/partenaires">Partenaires</Link></li>
+              <li><Link href="/partenaires#devenir-partenaire">Devenir partenaire</Link></li>
+              <li><Link href="/admin/connexion">Espace rédaction</Link></li>
             </ul>
           </div>
         </div>
@@ -48,5 +57,6 @@ export default function Footer() {
         </div>
       </div>
     </footer>
+    </>
   );
 }

@@ -1,0 +1,97 @@
+"use client";
+
+import { startTransition, useActionState, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useFormStatus } from "react-dom";
+import { INITIAL_FORM_STATE, type FormState } from "@/lib/form-state";
+
+/**
+ * Envoi via action serveur sans la réinitialisation automatique de React 19
+ * (la saisie est conservée en cas d'erreur de validation).
+ */
+export function useServerForm(action: (prev: FormState, data: FormData) => Promise<FormState>) {
+  const [state, dispatch, pending] = useActionState(action, INITIAL_FORM_STATE);
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    if (submitter?.name) data.set(submitter.name, submitter.value);
+    startTransition(() => dispatch(data));
+  };
+  return { state, onSubmit, pending };
+}
+
+/** Champs anti-robots invisibles (pot de miel + horodatage). */
+export function AntiSpam() {
+  const [started, setStarted] = useState("");
+  useEffect(() => setStarted(String(Date.now())), []);
+  return (
+    <>
+      <input type="hidden" name="started_at" value={started} />
+      <div className="hp" aria-hidden="true">
+        <label htmlFor="website_url">Ne pas remplir</label>
+        <input id="website_url" name="website_url" type="text" tabIndex={-1} autoComplete="off" />
+      </div>
+    </>
+  );
+}
+
+export function Field({
+  name,
+  label,
+  error,
+  full,
+  hint,
+  children,
+}: {
+  name: string;
+  label: string;
+  error?: string;
+  full?: boolean;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={`${full ? "full " : ""}${error ? "hasError" : ""}`}>
+      <label htmlFor={name}>{label}</label>
+      {children}
+      {hint && !error && <small className="hint">{hint}</small>}
+      {error && (
+        <small className="err" id={`${name}-error`} role="alert">
+          {error}
+        </small>
+      )}
+    </div>
+  );
+}
+
+export function SubmitButton({ label, pendingLabel = "Envoi en cours…", className = "btn", name, value, pending: pendingProp }: {
+  label: string;
+  pendingLabel?: string;
+  className?: string;
+  name?: string;
+  value?: string;
+  pending?: boolean;
+}) {
+  const status = useFormStatus();
+  const pending = pendingProp ?? status.pending;
+  return (
+    <button className={className} type="submit" disabled={pending} name={name} value={value} aria-busy={pending}>
+      {pending ? <span className="spin" aria-hidden="true" /> : null}
+      {pending ? pendingLabel : label}
+    </button>
+  );
+}
+
+export function FormMessage({ state }: { state: FormState }) {
+  if (!state.message) return null;
+  return (
+    <div className={`formMsg ${state.ok ? "ok" : "ko"} full`} role={state.ok ? "status" : "alert"}>
+      {state.ok ? (
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
+      ) : (
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M12 8v5M12 16.5v.5" /><circle cx="12" cy="12" r="9" /></svg>
+      )}
+      <span>{state.message}</span>
+    </div>
+  );
+}

@@ -5,10 +5,12 @@ import { EmptyState } from "@/components/Section";
 import { VideoCard16x9 } from "@/components/VideoCards";
 import { getChannelVideos, formatDate } from "@/lib/youtube";
 import { pageMetadata } from "@/lib/seo";
+import ArticleCard from "@/components/ArticleCard";
+import { searchPublishedArticles } from "@/lib/server/data";
 
 export const metadata = pageMetadata({
   title: "Recherche",
-  description: "Recherchez les vidéos publiées sur la chaîne Keckson Media.",
+  description: "Recherchez les articles et vidéos de Keckson Media.",
   path: "/recherche",
   index: false,
 });
@@ -19,7 +21,7 @@ export default async function Recherche({ searchParams }: SearchPageProps) {
   const { q } = await searchParams;
   const rawQuery = Array.isArray(q) ? q[0] : q;
   const query = rawQuery?.trim().slice(0, 100) ?? "";
-  const videos = query ? await getChannelVideos() : [];
+  const [videos, articles] = query ? await Promise.all([getChannelVideos(), searchPublishedArticles(query)]) : [[], []];
   const normalizedQuery = query.toLocaleLowerCase("fr-FR");
   const matches = (videos ?? []).filter((video) =>
     `${video.title} ${video.description ?? ""}`.toLocaleLowerCase("fr-FR").includes(normalizedQuery),
@@ -31,7 +33,7 @@ export default async function Recherche({ searchParams }: SearchPageProps) {
       <Breadcrumbs items={[{ name: "Accueil", href: "/" }, { name: "Recherche" }]} />
       <main className="w pg" id="main-content">
         <div className="meta"><b>Recherche</b></div>
-        <h1 className="hd pt pageTitle">Rechercher une vidéo</h1>
+        <h1 className="hd pt pageTitle">Rechercher</h1>
         <form className="fm searchForm" method="get" action="/recherche">
           <div className="searchField">
             <label htmlFor="search-query">Mots-clés</label>
@@ -50,9 +52,14 @@ export default async function Recherche({ searchParams }: SearchPageProps) {
         {query && (
           <section className="searchResults" aria-labelledby="search-results-title">
             <h2 className="hd" id="search-results-title">Résultats pour « {query} »</h2>
-            {matches.length === 0 ? (
-              <EmptyState title="Aucun résultat" text="Aucune vidéo de la chaîne ne correspond à ces mots-clés." />
-            ) : (
+            {articles.length > 0 && (
+              <div className="g3">
+                {articles.map((a) => <ArticleCard key={a.id} article={a} />)}
+              </div>
+            )}
+            {matches.length === 0 && articles.length === 0 ? (
+              <EmptyState title="Aucun résultat" text="Aucun article ni aucune vidéo ne correspond à ces mots-clés." />
+            ) : matches.length === 0 ? null : (
               <div className="g3">
                 {matches.map((video, index) => (
                   <VideoCard16x9 key={video.id} videoId={video.id} title={video.title} priority={index === 0}>

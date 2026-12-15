@@ -5,18 +5,26 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "email-assets": "node scripts/build-email-assets.mjs"
   },
   "dependencies": {
+    "@vercel/blob": "^2.9.0",
     "framer-motion": "^11.11.9",
     "next": "^16.5.0",
+    "nodemailer": "^10.6.7",
+    "postgres": "^4.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "typescript": "^5"
+  },
+  "overrides": {
+    "zod": "^4.6.6"
   }
 }

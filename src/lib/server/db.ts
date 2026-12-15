@@ -1,0 +1,160 @@
+import "server-only";
+import postgres from "postgres";
+
+type Sql = ReturnType<typeof postgres>;
+
+const globalForDb = globalThis as unknown as { __kmSql?: Sql; __kmSchema?: Promise<void> };
+
+function connectionString() {
+  return process.env.DATABASE_URL || process.env.POSTGRES_URL || "";
+}
+
+export function isDbConfigured() {
+  return connectionString().length > 0;
+}
+
+export function sql(): Sql {
+  if (!isDbConfigured()) {
+    throw new Error("Base de données non configurée (DATABASE_URL manquante).");
+  }
+  if (!globalForDb.__kmSql) {
+    const url = connectionString();
+    const local = /localhost|127\.0\.0\.1/.test(url);
+    globalForDb.__kmSql = postgres(url, {
+      max: 5,
+      idle_timeout: 20,
+      connect_timeout: 10,
+      ssl: local ? false : "require",
+      prepare: false,
+      onnotice: () => {},
+    });
+  }
+  return globalForDb.__kmSql;
+}
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS users (
+  id SERIAL PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('admin', 'redacteur')),
+  password_hash TEXT NOT NULL,
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS articles (
+  id SERIAL PRIMARY KEY,
+  slug TEXT NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  excerpt TEXT NOT NULL DEFAULT '',
+  content TEXT NOT NULL DEFAULT '',
+  category TEXT NOT NULL,
+  cover_url TEXT,
+  video_url TEXT,
+  youtube_id TEXT,
+  status TEXT NOT NULL DEFAULT 'brouillon' CHECK (status IN ('brouillon', 'en_attente', 'publie', 'refuse')),
+  featured BOOLEAN NOT NULL DEFAULT FALSE,
+  author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  reviewer_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  review_note TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  submitted_at TIMESTAMPTZ,
+  published_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS articles_status_idx ON articles (status, published_at DESC);
+CREATE INDEX IF NOT EXISTS articles_category_idx ON articles (category, published_at DESC);
+
+CREATE TABLE IF NOT EXISTS partners (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  logo_url TEXT,
+  website TEXT,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS partner_requests (
+  id SERIAL PRIMARY KEY,
+  company TEXT NOT NULL,
+  contact_name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT,
+  sector TEXT,
+  partnership_type TEXT,
+  budget TEXT,
+  website TEXT,
+  message TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'nouveau',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS talents (
+  id SERIAL PRIMARY KEY,
+  kind TEXT NOT NULL CHECK (kind IN ('candidature', 'recommandation')),
+  artist_name TEXT NOT NULL,
+  discipline TEXT,
+  city TEXT,
+  style TEXT,
+  links TEXT,
+  bio TEXT NOT NULL,
+  photo_url TEXT,
+  talent_email TEXT,
+  talent_phone TEXT,
+  submitter_name TEXT,
+  submitter_email TEXT,
+  submitter_phone TEXT,
+  submitter_relation TEXT,
+  status TEXT NOT NULL DEFAULT 'nouveau' CHECK (status IN ('nouveau', 'retenu', 'refuse')),
+  published BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS contact_messages (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  subject TEXT,
+  message TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+`;
+
+async function createSchema(attempt = 0): Promise<void> {
+  try {
+    await sql().unsafe(SCHEMA);
+  } catch (error) {
+    // Plusieurs instances peuvent créer le schéma en même temps : on réessaie une fois.
+    if (attempt < 2) {
+      await new Promise((resolve) => setTimeout(resolve, 300 * (attempt + 1)));
+      return createSchema(attempt + 1);
+    }
+    throw error;
+  }
+}
+
+/** Crée les tables au premier appel (idempotent). */
+export async function db(): Promise<Sql> {
+  const client = sql();
+  if (!globalForDb.__kmSchema) {
+    globalForDb.__kmSchema = createSchema().catch((error) => {
+      globalForDb.__kmSchema = undefined;
+      throw error;
+    });
+  }
+  await globalForDb.__kmSchema;
+  return client;
+}
+
+/** Exécute une lecture publique : renvoie la valeur de repli si la base est absente ou en erreur. */
+export async function safeQuery<T>(fallback: T, run: (client: Sql) => Promise<T>): Promise<T> {
+  if (!isDbConfigured()) return fallback;
+  try {
+    return await run(await db());
+  } catch (error) {
+    console.error("[db] lecture impossible :", error instanceof Error ? error.message : error);
+    return fallback;
+  }
+}

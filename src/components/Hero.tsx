@@ -42,24 +42,29 @@ export default function Hero({ featured }: { featured?: FeaturedVideo }) {
       </div>
       <div className="w">
         <div className="heroCopy">
+          <div className="rings" aria-hidden="true"><i /><i /><i /></div>
           <div className="kick">
             <span className="tag">Keckson Media</span>
             <span>Conakry, Guinée</span>
           </div>
-          <h1 className="hd" id="home-title">
-            La voix de la culture. 1er sur les news.
+          <h1 className="hd heroTitle" id="home-title" aria-label="La voix de la culture. 1er sur les news.">
+            {"La voix de la culture. 1er sur les news.".split(" ").map((word, i) => (
+              <span key={i} aria-hidden="true">
+                <span className="word" style={{ "--i": i } as React.CSSProperties}>{word}</span>{" "}
+              </span>
+            ))}
           </h1>
           <p>
             Actualités, interviews, classements et découvertes : Keckson Media raconte la jeune scène
             guinéenne et la culture qui bouge, chaque jour.
           </p>
-          <Link className="btn" href="/actualites">
+          <Link className="btn shine heroCta" href="/actualites">
             Voir les actualités
           </Link>
         </div>
         {featured && (
           <a
-            className="heroFeature"
+            className="heroFeature heroIn"
             href={`https://www.youtube.com/watch?v=${encodeURIComponent(featured.id)}`}
             target="_blank"
             rel="noopener noreferrer"
