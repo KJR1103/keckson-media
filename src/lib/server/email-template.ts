@@ -89,7 +89,7 @@ export function renderEmail(content: EmailContent): { html: string; text: string
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:${C.card};border-radius:16px;overflow:hidden;box-shadow:0 8px 30px rgba(7,17,29,.08)">
   <tr><td style="background:${C.dark};padding:18px 28px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-      <td valign="middle" style="width:64px"><img src="cid:logo" width="56" height="60" alt="Keckson Media" style="display:block;border-radius:8px;background:#fff"></td>
+      <td valign="middle" style="width:64px"><img src="cid:logo" width="56" height="56" alt="Keckson Media" style="display:block"></td>
       <td valign="middle" style="padding-left:14px;font:700 18px/1.2 Arial,sans-serif;letter-spacing:.12em;color:#f4f7fa">KECKSON MEDIA<div style="font:400 12px/1.4 Arial,sans-serif;letter-spacing:.04em;color:#a7b4c5">La voix de la culture. 1er sur les news.</div></td>
     </tr></table>
   </td></tr>

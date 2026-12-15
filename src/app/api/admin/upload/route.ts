@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { getCurrentUser } from "@/lib/server/auth";
-import { IMAGE_TYPES, VIDEO_TYPES, isBlobConfigured, isLocalStorageAllowed, saveUpload } from "@/lib/server/storage";
+import { IMAGE_TYPES, VIDEO_TYPES, blobErrorMessage, blobToken, isDirectUploadAvailable, isStorageAvailable, saveUpload, storageProblem } from "@/lib/server/storage";
 
 const MAX_IMAGE = 10 * 1024 * 1024;
 const MAX_VIDEO = 500 * 1024 * 1024;
@@ -14,12 +14,13 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   // Téléversement direct navigateur → Vercel Blob (photos et vidéos lourdes).
   if (contentType.includes("application/json")) {
-    if (!isBlobConfigured()) return NextResponse.json({ error: "Vercel Blob non configuré." }, { status: 503 });
+    if (!isDirectUploadAvailable()) return NextResponse.json({ error: storageProblem() ?? "Envoi direct indisponible." }, { status: 503 });
     const body = (await request.json()) as HandleUploadBody;
     try {
       const result = await handleUpload({
         body,
         request,
+        token: blobToken(),
         onBeforeGenerateToken: async () => ({
           allowedContentTypes: [...IMAGE_TYPES, ...VIDEO_TYPES],
           maximumSizeInBytes: MAX_VIDEO,
@@ -29,13 +30,13 @@ export async function POST(request: Request): Promise<NextResponse> {
       });
       return NextResponse.json(result);
     } catch (error) {
-      return NextResponse.json({ error: error instanceof Error ? error.message : "Erreur d'envoi." }, { status: 400 });
+      return NextResponse.json({ error: blobErrorMessage(error) }, { status: 400 });
     }
   }
 
-  // Repli de développement : enregistrement dans /public/uploads.
-  if (!isLocalStorageAllowed()) {
-    return NextResponse.json({ error: "Stockage non configuré : ajoutez Vercel Blob au projet." }, { status: 503 });
+  // Envoi via le serveur : stockage Blob sans jeton direct, ou dossier /public/uploads en développement.
+  if (!isStorageAvailable()) {
+    return NextResponse.json({ error: storageProblem() }, { status: 503 });
   }
   const form = await request.formData();
   const file = form.get("file");
@@ -44,6 +45,10 @@ export async function POST(request: Request): Promise<NextResponse> {
   const isVideo = VIDEO_TYPES.includes(file.type);
   if (!isImage && !isVideo) return NextResponse.json({ error: "Format non pris en charge." }, { status: 400 });
   if (file.size > (isImage ? MAX_IMAGE : MAX_VIDEO)) return NextResponse.json({ error: "Fichier trop lourd." }, { status: 400 });
-  const url = await saveUpload(file, isImage ? "articles/images" : "articles/videos");
-  return NextResponse.json({ url });
+  try {
+    const url = await saveUpload(file, isImage ? "articles/images" : "articles/videos");
+    return NextResponse.json({ url });
+  } catch (error) {
+    return NextResponse.json({ error: blobErrorMessage(error) }, { status: 400 });
+  }
 }

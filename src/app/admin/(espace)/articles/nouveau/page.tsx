@@ -1,6 +1,6 @@
 import ArticleEditor from "@/components/admin/ArticleEditor";
 import { can, requireUser } from "@/lib/server/auth";
-import { isBlobConfigured, isStorageAvailable } from "@/lib/server/storage";
+import { isDirectUploadAvailable, isStorageAvailable, storageProblem } from "@/lib/server/storage";
 import { getChannelVideos } from "@/lib/youtube";
 
 export const metadata = { title: "Nouvel article" };
@@ -19,7 +19,8 @@ export default async function NewArticle() {
       <ArticleEditor
         role={can(user, "articles.publish") ? "admin" : "redacteur"}
         channelVideos={videos.slice(0, 50).map((v) => ({ id: v.id, title: v.title }))}
-        blobEnabled={isBlobConfigured()}
+        blobEnabled={isDirectUploadAvailable()}
+        storageHelp={storageProblem()}
         storageAvailable={isStorageAvailable()}
       />
     </>

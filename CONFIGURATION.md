@@ -26,8 +26,11 @@ Vous n'avez **aucun code à modifier**.
 ## Étape 2 — Créer le stockage des photos et vidéos
 
 1. Toujours dans **Storage**, cliquez sur **Create Database** (ou *Create*) → **Blob** → **Continue**.
-2. Donnez un nom (par ex. `keckson-medias`) → **Create**.
-3. Cochez **Production**, **Preview** et **Development** → **Connect**.
+2. Donnez un nom (par ex. `keckson-medias`), choisissez l'accès **Public** (obligatoire : les photos et vidéos
+   doivent s'afficher pour les visiteurs ; un stockage « Private » ne peut pas être changé ensuite) → **Create**.
+3. Cochez **Production**, **Preview** et **Development** → **Connect**, puis redéployez.
+   Le tableau de bord de l'espace rédaction (visible par vous seul) indique ✓ quand le stockage est bien relié,
+   ou la raison exacte s'il manque quelque chose.
 
 ## Étape 3 — Choisir votre mot de passe administrateur
 

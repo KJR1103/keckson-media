@@ -240,3 +240,7 @@
 .permEdit .permGrid { width: 100%; }
 .loginForm .forgot { justify-self: end; color: var(--gr); font-size: 0.85rem; }
 .loginForm .forgot:hover { color: var(--tu); }
+
+/* ---------- Éditeur : téléversement ---------- */
+.storageWarn { margin: 0; padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--ln); background: rgba(242, 177, 52, 0.1); color: #f2b134; font-size: 0.85rem; line-height: 1.45; }
+.editorText.dragOver { outline: 2px dashed var(--tu); outline-offset: -8px; background: color-mix(in srgb, var(--tu) 6%, var(--bg)); }

@@ -6,7 +6,7 @@ import { StatusPill } from "@/components/admin/StatusPill";
 import { deleteArticle, reviewArticle } from "../../../actions";
 import { can, requireUser } from "@/lib/server/auth";
 import { db } from "@/lib/server/db";
-import { isBlobConfigured, isStorageAvailable } from "@/lib/server/storage";
+import { isDirectUploadAvailable, isStorageAvailable, storageProblem } from "@/lib/server/storage";
 import { getChannelVideos } from "@/lib/youtube";
 import { formatDateTimeFr } from "@/lib/dates";
 
@@ -98,7 +98,8 @@ export default async function EditArticle({ params, searchParams }: { params: Pr
         }}
         role={canPublish ? "admin" : "redacteur"}
         channelVideos={videos.slice(0, 50).map((v) => ({ id: v.id, title: v.title }))}
-        blobEnabled={isBlobConfigured()}
+        blobEnabled={isDirectUploadAvailable()}
+        storageHelp={storageProblem()}
         storageAvailable={isStorageAvailable()}
         readOnly={readOnly}
       />
