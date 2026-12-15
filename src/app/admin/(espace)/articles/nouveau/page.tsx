@@ -2,12 +2,23 @@ import ArticleEditor from "@/components/admin/ArticleEditor";
 import { can, requireUser } from "@/lib/server/auth";
 import { isDirectUploadAvailable, isStorageAvailable, storageProblem } from "@/lib/server/storage";
 import { getChannelVideos } from "@/lib/youtube";
+import { db } from "@/lib/server/db";
 
 export const metadata = { title: "Nouvel article" };
 
 export default async function NewArticle() {
   const user = await requireUser();
   const videos = (await getChannelVideos()) ?? [];
+  const sql = await db();
+  const advanced =
+    can(user, "articles.publish") && can(user, "articles.all")
+      ? {
+          authors: await sql<{ id: number; name: string }[]>`SELECT id, name FROM users WHERE active ORDER BY name`,
+          slug: "",
+          authorId: user.id,
+          publishedAt: "",
+        }
+      : undefined;
   return (
     <>
       <header className="admHead">
@@ -22,6 +33,7 @@ export default async function NewArticle() {
         blobEnabled={isDirectUploadAvailable()}
         storageHelp={storageProblem()}
         storageAvailable={isStorageAvailable()}
+        advanced={advanced}
       />
     </>
   );

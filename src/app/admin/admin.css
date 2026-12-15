@@ -244,3 +244,15 @@
 /* ---------- Éditeur : téléversement ---------- */
 .storageWarn { margin: 0; padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--ln); background: rgba(242, 177, 52, 0.1); color: #f2b134; font-size: 0.85rem; line-height: 1.45; }
 .editorText.dragOver { outline: 2px dashed var(--tu); outline-offset: -8px; background: color-mix(in srgb, var(--tu) 6%, var(--bg)); }
+
+.slugField { display: flex; align-items: center; overflow: hidden; border: 1px solid var(--ln); border-radius: 0.6rem; background: var(--bg); }
+.slugField span { padding: 0 0 0 0.7rem; color: var(--gr); font-size: 0.82rem; white-space: nowrap; }
+.slugField input { flex: 1; min-width: 0; padding: 0.55rem 0.7rem 0.55rem 0.15rem; border: 0; background: transparent; color: var(--tx); font-size: 0.85rem; outline: none; }
+.slugField:focus-within { border-color: var(--tu); }
+
+/* ---------- Connexion ---------- */
+.pwField { display: flex; align-items: stretch; gap: 0.4rem; }
+.pwField input { flex: 1; min-width: 0; }
+.pwToggle { flex: none; padding: 0 0.8rem; border: 1px solid var(--ln); border-radius: 0.6rem; background: transparent; color: var(--gr); font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.pwToggle:hover { color: var(--tu); border-color: var(--tu); }
+.capsWarn { color: #f2b134; font-size: 0.8rem; font-weight: 600; }

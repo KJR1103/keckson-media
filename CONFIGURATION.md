@@ -128,6 +128,19 @@ Aucun logo d'exemple ni emplacement « votre logo ici » : tant qu'aucun partena
   **Soumettre la modification**. La version en ligne reste visible ; l'administrateur reçoit un e-mail
   « Modification à valider », voit les champs changés et clique sur **Appliquer la modification** ou **Renvoyer pour
   corrections**. Une personne autorisée à publier peut aussi modifier directement (« Mettre à jour en ligne »).
+- **Réglages avancés (administrateurs)** : dans l'éditeur, panneau « Réglages avancés » pour changer l'**auteur affiché**,
+  la **date de publication** et l'**adresse (URL)** de l'article. Une ancienne adresse redirige automatiquement vers la nouvelle.
+
+## Problème de connexion ?
+
+La page de connexion indique la cause exacte :
+- **« pas encore activé »** : la personne n'a jamais choisi son mot de passe. Un nouveau lien d'activation lui est
+  envoyé automatiquement ; elle clique dessus (pensez aux spams) et choisit son mot de passe.
+- **« désactivé »** : réactivez le compte dans **Équipe**.
+- **« E-mail ou mot de passe incorrect »** : vérifier le verrouillage majuscules (une alerte s'affiche), le bouton
+  **Afficher** pour relire le mot de passe, ou un ancien mot de passe enregistré par le navigateur du PC.
+  Sinon : **Mot de passe oublié ?**
+- Si la page était ouverte avant une mise à jour du site, elle se recharge toute seule : il suffit de réessayer.
 - **Administrateur (vous)** et toute personne ayant la permission « Valider et publier » : reçoit un e-mail « Article à valider », relit, **valide et publie** ou **renvoie avec un commentaire**
   (le rédacteur est prévenu par e-mail). Vous gérez aussi les talents, les logos partenaires du pied de page, les messages et l'équipe.
 - Les formulaires **Talents**, **Devenir partenaire** et **Contact** s'ouvrent dans une fenêtre, sans quitter la page.

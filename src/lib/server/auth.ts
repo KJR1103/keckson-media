@@ -179,19 +179,30 @@ export async function ensureBootstrapAdmin() {
   `;
 }
 
-export async function authenticate(email: string, password: string): Promise<SessionUser | null> {
+export type LoginFailure = "unknown" | "password" | "inactive" | "not_activated";
+
+export async function checkLogin(email: string, password: string): Promise<
+  { user: SessionUser } | { failure: LoginFailure; userId?: number; name?: string; role?: string }
+> {
   await ensureBootstrapAdmin();
   const sql = await db();
   const [row] = await sql<(UserRow & { password_hash: string | null; active: boolean })[]>`
     SELECT id, email, name, role, permissions, is_owner, session_version, password_hash, active
-    FROM users WHERE email = ${email.trim().toLowerCase()} LIMIT 1
+    FROM users WHERE lower(email) = ${email.trim().toLowerCase()} LIMIT 1
   `;
-  if (!row || !row.active || !row.password_hash) {
+  if (!row) {
     await hashPassword(password); // temps constant approximatif
-    return null;
+    return { failure: "unknown" };
   }
-  if (!(await verifyPassword(password, row.password_hash))) return null;
-  return toSessionUser(row);
+  if (!row.active) return { failure: "inactive" };
+  if (!row.password_hash) return { failure: "not_activated", userId: row.id, name: row.name, role: row.role };
+  if (!(await verifyPassword(password, row.password_hash))) return { failure: "password" };
+  return { user: toSessionUser(row) };
+}
+
+export async function authenticate(email: string, password: string): Promise<SessionUser | null> {
+  const result = await checkLogin(email, password);
+  return "user" in result ? result.user : null;
 }
 
 /* ---------------- Liens à usage unique (invitation, réinitialisation) ---------------- */

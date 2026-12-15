@@ -116,6 +116,8 @@ CREATE TABLE IF NOT EXISTS talents (
 ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
 -- Modification proposée d'un article déjà publié (la version en ligne reste visible jusqu'à validation).
 ALTER TABLE articles ADD COLUMN IF NOT EXISTS revision JSONB;
+-- Anciennes adresses d'un article dont l'URL a été changée (redirigées vers la nouvelle).
+ALTER TABLE articles ADD COLUMN IF NOT EXISTS old_slugs TEXT[] NOT NULL DEFAULT '{}';
 ALTER TABLE articles ADD COLUMN IF NOT EXISTS revision_status TEXT;
 ALTER TABLE articles ADD COLUMN IF NOT EXISTS revision_by INTEGER REFERENCES users(id) ON DELETE SET NULL;
 ALTER TABLE articles ADD COLUMN IF NOT EXISTS revision_at TIMESTAMPTZ;
