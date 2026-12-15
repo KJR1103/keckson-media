@@ -1,6 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import VisualEditor from "./VisualEditor";
+import { createPortal } from "react-dom";
 import { saveArticle } from "@/app/admin/actions";
 import { CATEGORIES } from "@/lib/categories";
 import { youtubeIdFromUrl } from "@/lib/content";
@@ -8,6 +10,16 @@ import ArticleBody from "@/components/ArticleBody";
 import LiteVideo from "@/components/LiteVideo";
 import { Field, FormMessage, SubmitButton, useServerForm } from "@/components/forms/FormBits";
 import { uploadMedia } from "./upload";
+import PhotoDialog, { type AspectKey, type PhotoInput, type PhotoResult } from "./PhotoDialog";
+import { insertBlockAt, listPhotos, movePhotoBlock, photoBlocks, positionOptions, removePhoto, replacePhoto, splitBlocks } from "./photo-content";
+
+type PhotoJob =
+  | { mode: "body"; items: PhotoInput[]; positions: { value: string; label: string }[]; defaultPosition: string; cursor: number }
+  | { mode: "cover"; items: PhotoInput[] }
+  | { mode: "replace"; items: PhotoInput[]; oldSrc: string; isCover: boolean; aspect: AspectKey };
+
+/** Adresse lisible par le canvas de recadrage : les photos déjà en ligne passent par la route proxy du site. */
+const editableSrc = (src: string) => (src.startsWith("blob:") ? src : `/api/admin/image?src=${encodeURIComponent(src)}`);
 
 export interface EditorArticle {
   id: number;
@@ -42,7 +54,6 @@ export interface AdvancedSettings {
 
 const IMAGE_ACCEPT = "image/jpeg,image/png,image/webp,image/gif,image/avif";
 const VIDEO_ACCEPT = "video/mp4,video/webm,video/quicktime";
-const altFrom = (name: string) => name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").replace(/[\[\]]/g, "");
 
 const TEMPLATE = `Rédigez ici l'introduction de votre article.
 
@@ -62,10 +73,16 @@ export default function ArticleEditor({ article, role, channelVideos, blobEnable
   const [content, setContent] = useState(article?.content ?? (article ? "" : TEMPLATE));
   const [cover, setCover] = useState(article?.cover_url ?? "");
   const [video, setVideo] = useState(article?.video_url ?? "");
-  const [tab, setTab] = useState<"write" | "preview">("write");
+  const [tab, setTab] = useState<"visual" | "write" | "preview">("visual");
+  const [focusAfter, setFocusAfter] = useState<number | null>(null);
   const [progress, setProgress] = useState<{ label: string; pct: number } | null>(null);
   const [uploadError, setUploadError] = useState("");
   const textRef = useRef<HTMLTextAreaElement>(null);
+  const cursorRef = useRef<number | null>(null);
+  const [photoJob, setPhotoJob] = useState<PhotoJob | null>(null);
+  const rememberCursor = () => {
+    if (textRef.current) cursorRef.current = textRef.current.selectionEnd;
+  };
 
   const insert = (before: string, after = "", placeholder = "") => {
     const el = textRef.current;
@@ -89,6 +106,7 @@ export default function ArticleEditor({ article, role, channelVideos, blobEnable
     setContent(next);
   };
 
+  const uploadErrorRef = useRef("");
   const doUpload = async (file: File, label: string) => {
     setUploadError("");
     setProgress({ label, pct: 0 });
@@ -96,7 +114,9 @@ export default function ArticleEditor({ article, role, channelVideos, blobEnable
       const url = await uploadMedia(file, blobEnabled, (pct) => setProgress({ label, pct }));
       return url;
     } catch (err) {
-      setUploadError(err instanceof Error ? err.message : "Échec de l'envoi du fichier.");
+      const message = err instanceof Error ? err.message : "Échec de l'envoi du fichier.";
+      uploadErrorRef.current = message;
+      setUploadError(message);
       return null;
     } finally {
       setProgress(null);
@@ -115,21 +135,117 @@ export default function ArticleEditor({ article, role, channelVideos, blobEnable
     input.click();
   };
 
-  /** Envoie des photos/vidéos et les insère dans le texte (boutons, glisser-déposer, coller). */
-  const insertFiles = async (files: File[]) => {
-    const media = files.filter((f) => f.type.startsWith("image/") || f.type.startsWith("video/"));
-    if (!media.length) return;
+  const pickFiles = (accept: string, multiple: boolean, cb: (files: File[]) => void) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = accept;
+    input.multiple = multiple;
+    input.onchange = () => cb(Array.from(input.files ?? []));
+    input.click();
+  };
+
+  const toItems = (files: File[]): PhotoInput[] => files.slice(0, 12).map((f) => ({ src: URL.createObjectURL(f), name: f.name, caption: "" }));
+
+  /** Ouvre la fenêtre de recadrage pour des photos à placer dans le texte. */
+  const openBodyPhotos = (files: File[], afterIndex?: number) => {
+    const images = files.filter((f) => f.type.startsWith("image/"));
+    if (!images.length) return;
     if (!storageAvailable) {
       setUploadError(storageHelp || "Téléversement indisponible.");
       return;
     }
-    for (const [i, file] of media.entries()) {
-      const isVideo = file.type.startsWith("video/");
-      const label = `${isVideo ? "Vidéo" : "Photo"}${media.length > 1 ? ` ${i + 1}/${media.length}` : ""}`;
-      const url = await doUpload(file, label);
-      if (!url) break;
-      setContentAndInsert(isVideo ? `[[video:${url}|Légende de la vidéo]]` : `![${altFrom(file.name)}](${url})`);
+    const cursor = cursorRef.current;
+    const withCursor = afterIndex === undefined && tab === "write" && cursor !== null && cursor > 0 && cursor < content.length;
+    setPhotoJob({
+      mode: "body",
+      items: toItems(images),
+      positions: positionOptions(content, withCursor),
+      defaultPosition: afterIndex !== undefined ? (afterIndex < 0 ? "start" : `after:${afterIndex}`) : withCursor ? "cursor" : "end",
+      cursor: cursor ?? content.length,
+    });
+  };
+
+  const clearFocusAfter = useCallback(() => setFocusAfter(null), []);
+
+  /** Vidéo insérée à un endroit précis : lien YouTube, ou fichier envoyé. */
+  const addVideoAt = (after: number) => {
+    const position = after < 0 ? "start" : `after:${after}`;
+    const link = window.prompt("Collez un lien YouTube.\nPour envoyer un fichier vidéo depuis l'appareil, laissez vide et validez.");
+    if (link === null) return;
+    const yt = youtubeIdFromUrl(link.trim());
+    if (link.trim() && !yt) {
+      setUploadError("Lien YouTube non reconnu.");
+      return;
     }
+    if (yt) {
+      setContent((c) => insertBlockAt(c, position, `[[video:https://www.youtube.com/watch?v=${yt}|]]`, 0));
+      return;
+    }
+    if (!storageAvailable) {
+      setUploadError(storageHelp || "Téléversement indisponible.");
+      return;
+    }
+    pick(VIDEO_ACCEPT, async (file) => {
+      const url = await doUpload(file, "Vidéo");
+      if (url) setContent((c) => insertBlockAt(c, position, `[[video:${url}|]]`, 0));
+    });
+  };
+
+  const closePhotoJob = () => {
+    photoJob?.items.forEach((it) => it.src.startsWith("blob:") && URL.revokeObjectURL(it.src));
+    setPhotoJob(null);
+  };
+
+  const finishPhotoJob = async (result: PhotoResult) => {
+    if (!photoJob) return;
+    const urls: string[] = [];
+    for (const [i, file] of result.files.entries()) {
+      const url = await doUpload(file, `Photo${result.files.length > 1 ? ` ${i + 1}/${result.files.length}` : ""}`);
+      if (!url) throw new Error("Envoi interrompu : " + (uploadErrorRef.current || "réessayez."));
+      urls.push(url);
+    }
+    if (photoJob.mode === "cover") setCover(urls[0]);
+    if (photoJob.mode === "body") {
+      const block = photoBlocks(urls, result.captions, result.asGallery);
+      const next = insertBlockAt(content, result.position, block, photoJob.cursor);
+      setContent(next);
+      // Reprendre l'écriture juste sous la photo insérée.
+      const blocksAfter = splitBlocks(next);
+      const lastPhoto = splitBlocks(block).at(-1) ?? block;
+      const idx = blocksAfter.lastIndexOf(lastPhoto);
+      if (tab === "visual") setFocusAfter(idx >= 0 ? idx : null);
+      else
+        requestAnimationFrame(() => {
+          const el = textRef.current;
+          const at = next.indexOf(lastPhoto) + lastPhoto.length;
+          if (el && at > 0) {
+            el.focus();
+            el.setSelectionRange(Math.min(at + 2, next.length), Math.min(at + 2, next.length));
+          }
+        });
+    }
+    if (photoJob.mode === "replace") {
+      if (photoJob.isCover) setCover(urls[0]);
+      else setContent((current) => replacePhoto(current, photoJob.oldSrc, urls[0], result.captions[0]));
+    }
+    closePhotoJob();
+  };
+
+  /** Envoie des photos/vidéos glissées ou collées : les photos passent par le recadrage, les vidéos partent directement. */
+  const insertFiles = async (files: File[]) => {
+    const images = files.filter((f) => f.type.startsWith("image/"));
+    const videos = files.filter((f) => f.type.startsWith("video/"));
+    if (!images.length && !videos.length) return;
+    if (!storageAvailable) {
+      setUploadError(storageHelp || "Téléversement indisponible.");
+      return;
+    }
+    for (const [i, file] of videos.entries()) {
+      const url = await doUpload(file, `Vidéo${videos.length > 1 ? ` ${i + 1}/${videos.length}` : ""}`);
+      if (!url) break;
+      setContentAndInsert(`[[video:${url}|Légende de la vidéo]]`);
+    }
+    if (images.length) openBodyPhotos(images);
   };
 
   // Insertion à la position du curseur en tenant compte des insertions successives.
@@ -148,6 +264,11 @@ export default function ArticleEditor({ article, role, channelVideos, blobEnable
   const [dragging, setDragging] = useState(false);
 
   const isPublished = article?.status === "publie";
+  const bodyPhotos = listPhotos(content);
+  const positionLabel = (blockIndex: number) => {
+    const before = positionOptions(content, false).find((o) => o.value === `after:${blockIndex - 1}`);
+    return blockIndex === 0 ? "au début du texte" : before ? before.label.charAt(0).toLowerCase() + before.label.slice(1) : "";
+  };
   const ytPreview = video ? youtubeIdFromUrl(video) : null;
 
   return (
@@ -169,10 +290,30 @@ export default function ArticleEditor({ article, role, channelVideos, blobEnable
 
         <div className="editorBox">
           <div className="editorTabs" role="tablist">
-            <button type="button" role="tab" aria-selected={tab === "write"} onClick={() => setTab("write")}>Rédiger</button>
+            <button type="button" role="tab" aria-selected={tab === "visual"} onClick={() => setTab("visual")}>Rédiger</button>
+            <button type="button" role="tab" aria-selected={tab === "write"} onClick={() => setTab("write")}>Texte brut</button>
             <button type="button" role="tab" aria-selected={tab === "preview"} onClick={() => setTab("preview")}>Aperçu</button>
           </div>
-          {tab === "write" ? (
+          {tab === "visual" ? (
+            <>
+              {!readOnly && !storageAvailable && storageHelp && (
+                <p className="storageWarn" role="note">⚠ Téléversement de photos et vidéos indisponible : {storageHelp}</p>
+              )}
+              <p className="vbHelp">Écrivez paragraphe par paragraphe. Le bouton <b>＋</b> entre deux blocs insère une photo, une galerie, un intertitre ou une vidéo à cet endroit ; continuez ensuite d&apos;écrire juste en dessous.</p>
+              <VisualEditor
+                content={content}
+                onChange={setContent}
+                readOnly={readOnly}
+                canUpload={storageAvailable && !progress}
+                focusAfter={focusAfter}
+                onFocusHandled={clearFocusAfter}
+                onAddPhotos={(after) => pickFiles(IMAGE_ACCEPT, true, (files) => openBodyPhotos(files, after))}
+                onRecrop={(src, caption) => setPhotoJob({ mode: "replace", items: [{ src: editableSrc(src), name: "photo", caption }], oldSrc: src, isCover: false, aspect: "original" })}
+                onAddVideo={addVideoAt}
+              />
+              {e.content && <small className="err">{e.content}</small>}
+            </>
+          ) : tab === "write" ? (
             <>
               {!readOnly && (
                 <div className="toolbar" aria-label="Mise en forme">
@@ -188,7 +329,7 @@ export default function ArticleEditor({ article, role, channelVideos, blobEnable
                     type="button"
                     disabled={!storageAvailable || !!progress}
                     title="Choisir une ou plusieurs photos depuis l'ordinateur ou le téléphone"
-                    onClick={() => pick(IMAGE_ACCEPT, (file) => insertFiles([file]), true)}
+                    onClick={() => pickFiles(IMAGE_ACCEPT, true, openBodyPhotos)}
                   >
                     📷 Photos
                   </button>
@@ -217,6 +358,9 @@ export default function ArticleEditor({ article, role, channelVideos, blobEnable
               <textarea
                 ref={textRef}
                 className={`editorText${dragging ? " dragOver" : ""}`}
+                onSelect={rememberCursor}
+                onKeyUp={rememberCursor}
+                onClick={rememberCursor}
                 onDragOver={(ev) => {
                   if (readOnly || !Array.from(ev.dataTransfer.types).includes("Files")) return;
                   ev.preventDefault();
@@ -356,12 +500,26 @@ export default function ArticleEditor({ article, role, channelVideos, blobEnable
         )}
 
         <div className="panel">
-          <h3>Image de couverture</h3>
+          <h3>Photo principale</h3>
           {cover ? (
             <div className="coverPrev">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={cover} alt="Couverture" />
-              {!readOnly && <button type="button" className="linkBtn" onClick={() => setCover("")}>Retirer</button>}
+              <img src={cover} alt="Photo principale" />
+              {!readOnly && (
+                <div className="btnRow">
+                  {storageAvailable && (
+                    <button type="button" className="linkBtn" disabled={!!progress} onClick={() => setPhotoJob({ mode: "replace", items: [{ src: editableSrc(cover), name: "photo-principale" }], oldSrc: cover, isCover: true, aspect: "16:9" })}>
+                      ✂ Recadrer
+                    </button>
+                  )}
+                  {storageAvailable && (
+                    <button type="button" className="linkBtn" disabled={!!progress} onClick={() => pickFiles(IMAGE_ACCEPT, false, (files) => files[0] && setPhotoJob({ mode: "cover", items: toItems(files.slice(0, 1)) }))}>
+                      Changer
+                    </button>
+                  )}
+                  <button type="button" className="linkBtn" onClick={() => setCover("")}>Retirer</button>
+                </div>
+              )}
             </div>
           ) : (
             !readOnly && (
@@ -369,20 +527,65 @@ export default function ArticleEditor({ article, role, channelVideos, blobEnable
                 type="button"
                 className="dropBtn"
                 disabled={!storageAvailable || !!progress}
-                onClick={() => pick(IMAGE_ACCEPT, async (file) => {
-                  const url = await doUpload(file, "Couverture");
-                  if (url) setCover(url);
-                })}
+                onClick={() => pickFiles(IMAGE_ACCEPT, false, (files) => files[0] && setPhotoJob({ mode: "cover", items: toItems(files.slice(0, 1)) }))}
               >
-                + Ajouter une photo
+                + Ajouter la photo principale
               </button>
             )
           )}
+          <p className="hint">Affichée en haut de l&apos;article et sur les cartes. Format conseillé : 16:9.</p>
           {!storageAvailable && <p className="hint">Téléversement indisponible pour l&apos;instant : collez l&apos;URL d&apos;une image.</p>}
           {!readOnly && (
             <input className="smallInput" placeholder="…ou collez l'URL d'une image (https://)" value={cover} onChange={(ev) => setCover(ev.target.value.trim())} />
           )}
           {e.cover_url && <small className="err">{e.cover_url}</small>}
+        </div>
+
+        <div className="panel">
+          <h3>Photos dans l&apos;article</h3>
+          {!readOnly && (
+            <button type="button" className="dropBtn" disabled={!storageAvailable || !!progress} onClick={() => pickFiles(IMAGE_ACCEPT, true, openBodyPhotos)}>
+              + Ajouter des photos dans le texte
+            </button>
+          )}
+          {bodyPhotos.length === 0 ? (
+            <p className="hint">Aucune photo dans le texte. Vous pourrez choisir où la placer : après le 1er paragraphe, le 2e…</p>
+          ) : (
+            <ul className="photoList">
+              {bodyPhotos.map((ph, i) => (
+                <li key={`${ph.src}-${i}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={ph.src} alt="" />
+                  <div>
+                    <small>{ph.kind === "gallery" ? "Galerie" : "Photo"} · {positionLabel(ph.blockIndex)}</small>
+                    {!readOnly && (
+                      <div className="btnRow">
+                        {storageAvailable && (
+                          <button type="button" className="linkBtn" disabled={!!progress} onClick={() => setPhotoJob({ mode: "replace", items: [{ src: editableSrc(ph.src), name: "photo", caption: ph.kind === "img" ? ph.caption : "" }], oldSrc: ph.src, isCover: false, aspect: "original" })}>
+                            ✂ Recadrer
+                          </button>
+                        )}
+                        <select
+                          className="miniSelect"
+                          value=""
+                          aria-label="Déplacer la photo"
+                          onChange={(ev) => ev.target.value && setContent((c) => movePhotoBlock(c, ph.blockIndex, ev.target.value))}
+                        >
+                          <option value="">Déplacer…</option>
+                          {positionOptions(content, false)
+                            .filter((o) => o.value !== `after:${ph.blockIndex}` && o.value !== `after:${ph.blockIndex - 1}`)
+                            .map((o) => (
+                              <option key={o.value} value={o.value}>{o.label}</option>
+                            ))}
+                        </select>
+                        <button type="button" className="linkBtn danger" onClick={() => setContent((c) => removePhoto(c, ph.src))}>Retirer</button>
+                      </div>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         <div className="panel">
@@ -429,6 +632,21 @@ export default function ArticleEditor({ article, role, channelVideos, blobEnable
           {e.video_url && <small className="err">{e.video_url}</small>}
         </div>
       </aside>
+
+      {photoJob &&
+        createPortal(
+          <PhotoDialog
+            items={photoJob.items}
+            mode={photoJob.mode}
+            title={photoJob.mode === "cover" ? "Photo principale" : photoJob.mode === "replace" ? "Recadrer la photo" : "Ajouter des photos dans l'article"}
+            defaultAspect={photoJob.mode === "cover" ? "16:9" : photoJob.mode === "replace" ? photoJob.aspect : "original"}
+            positions={photoJob.mode === "body" ? photoJob.positions : undefined}
+            defaultPosition={photoJob.mode === "body" ? photoJob.defaultPosition : undefined}
+            onCancel={closePhotoJob}
+            onDone={finishPhotoJob}
+          />,
+          document.body
+        )}
     </form>
   );
 }

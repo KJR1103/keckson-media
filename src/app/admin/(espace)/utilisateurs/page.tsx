@@ -1,7 +1,7 @@
 import { requireUser } from "@/lib/server/auth";
 import { db } from "@/lib/server/db";
 import { updateUser } from "../../actions";
-import { ConfirmButton, InviteUserForm, PermissionChecks } from "@/components/admin/AdminForms";
+import { ConfirmButton, InviteUserForm, PermissionChecks, SendAccessButton, TestMailButton } from "@/components/admin/AdminForms";
 import { formatDateFr, formatDateTimeFr } from "@/lib/dates";
 import { effectivePermissions, PERMISSIONS, type Role } from "@/lib/permissions";
 import { isMailConfigured } from "@/lib/server/mailer";
@@ -11,10 +11,7 @@ export const metadata = { title: "Équipe" };
 const OK_MESSAGES: Record<string, string> = {
   ok: "Modification enregistrée.",
   permissions: "Permissions mises à jour. Elles s'appliquent immédiatement.",
-  invite: "Invitation renvoyée par e-mail.",
-  reset: "Lien de réinitialisation du mot de passe envoyé par e-mail.",
   suppr: "Invitation annulée.",
-  mailko: "L'e-mail n'a pas pu être envoyé : vérifiez la configuration SMTP.",
 };
 const ERR_MESSAGES: Record<string, string> = {
   soi: "Vous ne pouvez pas modifier votre propre rôle, vos permissions ni désactiver votre compte.",
@@ -58,7 +55,7 @@ export default async function UsersAdmin({ searchParams }: { searchParams: Promi
       <header className="admHead">
         <div><span className="kickLine">Comptes, rôles et permissions</span><h1 className="hd">Équipe</h1></div>
       </header>
-      {ok && OK_MESSAGES[ok] && <div className={`formMsg ${ok === "mailko" ? "ko" : "ok"}`}>{OK_MESSAGES[ok]}</div>}
+      {ok && OK_MESSAGES[ok] && <div className="formMsg ok">{OK_MESSAGES[ok]}</div>}
       {err && ERR_MESSAGES[err] && <div className="formMsg ko">{ERR_MESSAGES[err]}</div>}
 
       <section className="admCard">
@@ -69,6 +66,10 @@ export default async function UsersAdmin({ searchParams }: { searchParams: Promi
         </div>
         {!mailOk && <div className="formMsg ko">L&apos;envoi d&apos;e-mails n&apos;est pas configuré : le lien d&apos;activation s&apos;affichera ici pour que vous le transmettiez vous-même.</div>}
         <InviteUserForm />
+        <div className="mailTest">
+          <p className="mutedText">Une invitation n&apos;arrive pas ? Testez l&apos;envoi : le site vous envoie un e-mail et, en cas d&apos;échec, affiche la raison exacte.</p>
+          <TestMailButton />
+        </div>
       </section>
 
       <section className="teamList">
@@ -119,10 +120,10 @@ export default async function UsersAdmin({ searchParams }: { searchParams: Promi
               {!locked && (
                 <div className="btnRow">
                   {!u.activated && u.active && (
-                    <form action={updateUser}><input type="hidden" name="id" value={u.id} /><button className="linkBtn" name="op" value="resend">Renvoyer l&apos;invitation</button></form>
+                    <SendAccessButton id={u.id} label="Renvoyer l'invitation" />
                   )}
                   {u.activated && u.active && (
-                    <form action={updateUser}><input type="hidden" name="id" value={u.id} /><button className="linkBtn" name="op" value="reset">Envoyer un lien de mot de passe</button></form>
+                    <SendAccessButton id={u.id} label="Envoyer un lien de mot de passe" />
                   )}
                   {!u.is_owner && (
                     <form action={updateUser}><input type="hidden" name="id" value={u.id} /><button className="linkBtn" name="op" value="role">{u.role === "admin" ? "Passer rédacteur" : "Passer administrateur"}</button></form>

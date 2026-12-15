@@ -28,8 +28,13 @@ export default function ArticleCard({ article, big = false }: { article: Article
     <article className={big ? "card artCard artBig" : "card artCard"}>
       <Link className="ph" href={href} aria-label={article.title}>
         {image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={image} alt="" loading="lazy" />
+          <>
+            {/* Photo affichée en entier (jamais rognée) sur un fond flou de la même image. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="artBg" src={image} alt="" aria-hidden="true" loading="lazy" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="artImg" src={image} alt="" loading="lazy" />
+          </>
         ) : (
           <span className="phFallback" aria-hidden="true">KECKSON</span>
         )}

@@ -55,6 +55,18 @@ export default function ArticleBody({ content, title }: { content: string; title
                 {block.caption && <figcaption>{block.caption}</figcaption>}
               </figure>
             );
+          case "gallery":
+            return (
+              <figure key={key} className={`gallery n${Math.min(block.srcs.length, 4)}`}>
+                <div className="galleryGrid">
+                  {block.srcs.map((src, i) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img key={`${key}-${i}`} src={src} alt={block.caption ? `${block.caption} (${i + 1})` : `${title} — photo ${i + 1}`} loading="lazy" />
+                  ))}
+                </div>
+                {block.caption && <figcaption>{block.caption}</figcaption>}
+              </figure>
+            );
           case "video":
             return (
               <figure key={key}>

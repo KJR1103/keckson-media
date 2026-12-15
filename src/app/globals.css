@@ -1750,3 +1750,72 @@ html.modalOpen { overflow: hidden; }
 @keyframes popIn { from { transform: scale(0.3); opacity: 0; } to { transform: none; opacity: 1; } }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Galerie de photos dans un article */
+.artBody .gallery .galleryGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
+.artBody .gallery.n3 .galleryGrid { grid-template-columns: repeat(3, 1fr); }
+.artBody .gallery.n1 .galleryGrid { grid-template-columns: 1fr; }
+.artBody .gallery .galleryGrid img { width: 100%; height: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 0.5rem; }
+@media (max-width: 640px) { .artBody .gallery.n3 .galleryGrid { grid-template-columns: repeat(2, 1fr); } }
+
+/* ---------- Carrousel des articles (accueil) ---------- */
+.aSlider { position: relative; }
+.asViewport { position: relative; overflow: hidden; border: 1px solid var(--ln); border-radius: 14px; background: var(--sf); }
+.asTrack { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; outline: none; }
+.asTrack::-webkit-scrollbar { display: none; }
+.asTrack:focus-visible { box-shadow: inset 0 0 0 2px var(--tu); }
+.asSlide { display: grid; flex: 0 0 100%; grid-template-columns: 1.35fr 1fr; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+.asPh { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; background: var(--bg); }
+.asPh img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.asPh .asBg { object-fit: cover; filter: blur(22px) brightness(0.55) saturate(1.2); transform: scale(1.15); }
+.asPh .asImg { z-index: 1; object-fit: contain; }
+.asPh .vidBadge { z-index: 2; }
+.asPh .phFallback { position: absolute; inset: 0; display: grid; height: 100%; place-items: center; color: var(--ln); font-family: var(--font-anton), Impact, sans-serif; font-size: 2.5rem; }
+.asCopy { display: flex; flex-direction: column; align-items: flex-start; gap: 0.8rem; min-width: 0; padding: clamp(1.2rem, 3vw, 2.4rem); }
+.asTitle { margin: 0; font-size: clamp(1.5rem, 2.6vw, 2.3rem); line-height: 1.1; }
+.asExcerpt { display: -webkit-box; margin: 0; overflow: hidden; color: var(--gr); line-height: 1.6; -webkit-box-orient: vertical; -webkit-line-clamp: 6; }
+.asRead { margin-top: auto; }
+.asSlide[aria-hidden="false"] .asCopy > * { animation: asIn 0.5s ease both; }
+.asSlide[aria-hidden="false"] .asCopy > :nth-child(2) { animation-delay: 0.06s; }
+.asSlide[aria-hidden="false"] .asCopy > :nth-child(3) { animation-delay: 0.12s; }
+.asSlide[aria-hidden="false"] .asCopy > :nth-child(4) { animation-delay: 0.18s; }
+@keyframes asIn { from { opacity: 0; transform: translateY(10px); } }
+.asArrow { position: absolute; top: 50%; z-index: 2; display: grid; width: 44px; height: 44px; place-items: center; border: 1px solid color-mix(in srgb, var(--tx) 25%, transparent); border-radius: 50%; background: color-mix(in srgb, var(--bg) 70%, transparent); color: var(--tx); font-size: 1.7rem; line-height: 1; cursor: pointer; backdrop-filter: blur(6px); transform: translateY(-50%); transition: background 0.2s, transform 0.2s; }
+.asArrow:hover { background: var(--tu); color: var(--bg); transform: translateY(-50%) scale(1.08); }
+.asArrow.prev { left: 0.8rem; }
+.asArrow.next { left: calc(57.4% - 3.6rem); }
+.asNav { display: flex; align-items: center; gap: 1rem; margin-top: 0.9rem; }
+.asCount { color: var(--gr); font-size: 0.82rem; font-variant-numeric: tabular-nums; letter-spacing: 0.08em; }
+.asDots { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.asDots button { position: relative; width: 10px; height: 10px; overflow: hidden; padding: 0; border: 0; border-radius: 999px; background: var(--ln); cursor: pointer; transition: width 0.3s, background 0.3s; }
+.asDots button.on { width: 34px; background: color-mix(in srgb, var(--tu) 35%, var(--ln)); }
+.asDots button i { position: absolute; inset: 0; background: var(--tu); transform-origin: left; animation: asProgress linear forwards; }
+.asDots button.on:not(:has(i)) { background: var(--tu); }
+@keyframes asProgress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.asThumbs { display: flex; gap: 0.7rem; margin-top: 0.9rem; padding-bottom: 0.3rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; }
+.asThumb { position: relative; display: grid; flex: 0 0 min(250px, 70vw); grid-template-columns: 78px 1fr; gap: 0.6rem; align-items: center; padding: 0.45rem; border: 1px solid var(--ln); border-radius: 10px; background: transparent; color: var(--tx); text-align: left; cursor: pointer; scroll-snap-align: start; transition: border-color 0.2s, background 0.2s; }
+.asThumb:hover { background: var(--sf); }
+.asThumb.on { border-color: var(--tu); background: color-mix(in srgb, var(--tu) 10%, transparent); }
+.asThumb img, .asThumb .phFallback { width: 78px; height: 52px; border-radius: 6px; background: var(--bg); object-fit: contain; }
+.asThumb .phFallback { position: static; inset: auto; display: grid; place-items: center; background: var(--bg); color: var(--ln); font-family: var(--font-anton), Impact, sans-serif; }
+.asThumbText { display: grid; gap: 0.15rem; min-width: 0; }
+.asThumbText small { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.asThumbText span { display: -webkit-box; overflow: hidden; font-size: 0.82rem; line-height: 1.3; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+@media (max-width: 860px) {
+  .asSlide { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .asPh { aspect-ratio: 16 / 9; }
+  .asArrow { top: calc((100vw - 2.5rem) * 9 / 32); width: 38px; height: 38px; font-size: 1.4rem; }
+  .asArrow.next { left: auto; right: 0.8rem; }
+  .asExcerpt { -webkit-line-clamp: 4; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .asSlide .asCopy > *, .asDots button i { animation: none !important; }
+}
+
+/* Cartes d'articles : la photo est montrée en entier, sans rognage */
+.artCard .ph img.artBg, .artCard .ph img.artImg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.artCard .ph img.artBg { object-fit: cover; filter: blur(18px) brightness(0.55); transform: scale(1.15); }
+.artCard .ph img.artImg { z-index: 0; object-fit: contain; }
+.card.artCard:hover .ph img.artImg { transform: scale(1.03); filter: none; }
+.card.artCard:hover .ph img.artBg { transform: scale(1.15); filter: blur(18px) brightness(0.6); }
+.artCard .ph .catBadge, .artCard .ph .vidBadge { z-index: 2; }

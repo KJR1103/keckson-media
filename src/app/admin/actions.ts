@@ -18,7 +18,7 @@ import {
   type SessionUser,
 } from "@/lib/server/auth";
 import { isPermission, ROLE_DEFAULTS, type Permission } from "@/lib/permissions";
-import { sendMail, inboxAddress } from "@/lib/server/mailer";
+import { sendMail, sendMailResult, inboxAddress } from "@/lib/server/mailer";
 import { renderEmail, INLINE_BASE } from "@/lib/server/email-template";
 import { saveUpload, IMAGE_TYPES } from "@/lib/server/storage";
 import { EMAIL_RE, field, normalizeUrl, rateLimited } from "@/lib/server/form-guard";
@@ -461,18 +461,21 @@ async function sendAccessLink(
     cta: { label: invitation ? "Activer mon compte" : "Choisir un nouveau mot de passe", url },
     note: "Ce lien est personnel et ne fonctionne qu'une seule fois. Ne le transférez à personne.",
   });
-  const mailed = await sendMail({
+  const result = await sendMailResult({
     to: user.email,
     subject: invitation ? "Votre invitation à l'espace rédaction Keckson Media" : "Keckson Media — nouveau mot de passe",
     html,
     text,
     inline: [...INLINE_BASE, invitation ? "article" : "check"],
   });
-  return { url, mailed };
+  return { url, mailed: result.ok, reason: result.ok ? "" : result.reason };
 }
 
 export interface InviteState extends FormState {
+  /** Lien d'activation à transmettre soi-même (WhatsApp, SMS…) si l'e-mail n'arrive pas. */
   link?: string;
+  /** Pourquoi l'e-mail n'est pas parti. */
+  reason?: string;
 }
 
 export async function inviteUser(_prev: InviteState, formData: FormData): Promise<InviteState> {
@@ -495,16 +498,66 @@ export async function inviteUser(_prev: InviteState, formData: FormData): Promis
     VALUES (${email}, ${name}, ${role}, NULL, ${permissions}, ${admin.id})
     RETURNING id, name, email, role
   `;
-  const { url, mailed } = await sendAccessLink(user, "invitation", admin.name);
+  const { url, mailed, reason } = await sendAccessLink(user, "invitation", admin.name);
   revalidatePath("/admin/utilisateurs");
   return {
     ok: true,
     stamp: Date.now(),
     message: mailed
-      ? `Invitation envoyée à ${email}. ${name} choisira son mot de passe en cliquant sur le lien reçu.`
+      ? `✅ Invitation envoyée à ${email}. ${name} doit cliquer sur le bouton « Activer mon compte » dans l'e-mail (vérifier aussi les spams / courrier indésirable). Si rien n'arrive, envoyez-lui ce lien directement :`
       : `Compte créé, mais l'e-mail n'a pas pu partir. Envoyez ce lien à ${name} (WhatsApp, SMS…) :`,
-    link: mailed ? undefined : url,
+    link: url,
+    reason: mailed ? undefined : reason,
   };
+}
+
+/** « Renvoyer l'invitation » / « Envoyer un lien de mot de passe » avec le résultat détaillé de l'envoi. */
+export async function sendUserAccess(_prev: InviteState, formData: FormData): Promise<InviteState> {
+  const admin = await requireUser("team");
+  const target = await loadTarget(Number(formData.get("id")));
+  if (!target) return { ok: false, message: "Compte introuvable." };
+  if (target.is_owner && !admin.isOwner) return { ok: false, message: "Le compte propriétaire ne peut être modifié que par son titulaire." };
+  const invitation = !target.password_hash;
+  const { url, mailed, reason } = await sendAccessLink(target, invitation ? "invitation" : "reset", admin.name);
+  revalidatePath("/admin/utilisateurs");
+  if (mailed) {
+    return {
+      ok: true,
+      stamp: Date.now(),
+      message: invitation
+        ? `✅ Invitation renvoyée à ${target.email} (pensez aux spams). Lien direct si besoin :`
+        : `✅ Lien de mot de passe envoyé à ${target.email} (pensez aux spams).`,
+      // Pour un compte déjà actif, le lien n'est jamais affiché : il donnerait accès au compte d'un autre.
+      link: invitation ? url : undefined,
+    };
+  }
+  return {
+    ok: false,
+    message: invitation
+      ? `L'e-mail n'a pas pu partir. Envoyez ce lien d'activation à ${target.name} (WhatsApp, SMS…) :`
+      : "L'e-mail n'a pas pu partir.",
+    link: invitation ? url : undefined,
+    reason,
+  };
+}
+
+/** Envoie un e-mail de test à l'administrateur connecté pour vérifier la configuration. */
+export async function sendTestMail(_prev: InviteState, _formData: FormData): Promise<InviteState> {
+  const admin = await requireUser("team");
+  if (await rateLimited("testmail", 5, 15 * 60_000)) return { ok: false, message: "Trop d'essais. Patientez quelques minutes." };
+  const { html, text } = renderEmail({
+    preheader: "Test de l'envoi d'e-mails Keckson Media",
+    badge: "Test",
+    title: "L'envoi d'e-mails fonctionne ✅",
+    intro: `Bonjour ${admin.name}, cet e-mail de test confirme que le site peut envoyer des invitations et des liens de connexion.`,
+    icon: "check",
+    sections: [],
+    note: "Vous pouvez ignorer cet e-mail.",
+  });
+  const result = await sendMailResult({ to: admin.email, subject: "Keckson Media — e-mail de test", html, text, inline: [...INLINE_BASE, "check"] });
+  return result.ok
+    ? { ok: true, stamp: Date.now(), message: `✅ E-mail de test envoyé à ${admin.email} (via ${result.via === "smtp" ? "Gmail" : "Resend"}). Vérifiez votre boîte de réception et les spams.` }
+    : { ok: false, message: "L'e-mail de test n'a pas pu partir.", reason: result.reason };
 }
 
 async function loadTarget(id: number) {
@@ -538,10 +591,6 @@ export async function updateUser(formData: FormData) {
   if (op === "permissions") {
     await sql`UPDATE users SET permissions = ${readPermissions(formData)} WHERE id = ${id}`;
     msg = "permissions";
-  }
-  if (op === "reset" || op === "resend") {
-    const { mailed } = await sendAccessLink(target, target.password_hash ? "reset" : "invitation", admin.name);
-    msg = mailed ? (target.password_hash ? "reset" : "invite") : "mailko";
   }
   if (op === "delete") {
     if (target.password_hash) redirect("/admin/utilisateurs?err=suppr");

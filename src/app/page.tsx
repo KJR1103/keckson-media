@@ -6,7 +6,10 @@ import Ticker from "@/components/Ticker";
 import { Section, EmptyState } from "@/components/Section";
 import { FeedUnavailable, VideoCard16x9, WatchButton } from "@/components/VideoCards";
 import Thumb from "@/components/Thumb";
-import ArticleCard from "@/components/ArticleCard";
+import { articleImage } from "@/components/ArticleCard";
+import ArticleSlider from "@/components/ArticleSlider";
+import { getCategory } from "@/lib/categories";
+import { formatDateFr } from "@/lib/dates";
 import CategoryNav from "@/components/CategoryNav";
 import { getPublishedArticles } from "@/lib/server/data";
 import { TalentModalButton } from "@/components/forms/QuickForms";
@@ -26,7 +29,7 @@ export default async function Home() {
     getRencontreVideos(),
     getHit10Videos(),
     getLiveState(),
-    getPublishedArticles({ limit: 5 }),
+    getPublishedArticles({ limit: 10 }),
   ]);
 
   const latest = channel?.slice(0, 6) ?? [];
@@ -42,6 +45,19 @@ export default async function Home() {
   hitRows.forEach((video) => usedIds.add(video.id));
   const podcastVideos = channel?.filter((video) => !usedIds.has(video.id)).slice(0, 3) ?? [];
   const hasLive = live.liveNow.length > 0;
+  const slides = articles.map((a) => {
+    const category = getCategory(a.category);
+    return {
+      slug: a.slug,
+      title: a.title,
+      excerpt: a.excerpt,
+      image: articleImage(a),
+      category: category ? { label: category.label, color: category.color } : null,
+      author: a.author_name || "Rédaction",
+      date: formatDateFr(a.published_at),
+      hasVideo: Boolean(a.video_url),
+    };
+  });
 
   return (
     <>
@@ -67,12 +83,8 @@ export default async function Home() {
         <Section kicker="À la une" title="Actualités" href="/actualites" linkLabel="Toutes les actualités">
           <CategoryNav />
           {articles.length > 0 ? (
-            <div className="news" style={{ marginTop: "1.5rem" }}>
-              {articles.map((a, i) => (
-                <div className={i === 0 ? "rv big" : "rv"} key={a.id}>
-                  <ArticleCard article={a} big={i === 0} />
-                </div>
-              ))}
+            <div className="rv" style={{ marginTop: "1.5rem" }}>
+              <ArticleSlider articles={slides} />
             </div>
           ) : newsVideos.length === 0 ? (
             <EmptyState title="Nouvelles vidéos à venir" text="Retrouvez la dernière publication dans le reportage à la une." />
