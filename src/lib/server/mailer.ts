@@ -1,6 +1,7 @@
 import "server-only";
 import nodemailer from "nodemailer";
 import { EMAIL_ASSETS, type EmailAssetName } from "./email-assets";
+import { inboxEmail, smtpSettings } from "./settings";
 
 export interface MailAttachment {
   filename: string;
@@ -22,15 +23,17 @@ export interface MailMessage {
 
 /** Adresse(s) qui reçoivent les formulaires du site. */
 export function inboxAddress() {
-  return (process.env.MAIL_TO || process.env.ADMIN_EMAIL || "").trim();
+  return inboxEmail();
 }
 
 export function isMailConfigured() {
-  return Boolean(inboxAddress() && (process.env.RESEND_API_KEY || (process.env.SMTP_HOST && process.env.SMTP_USER)));
+  const smtp = smtpSettings();
+  return Boolean(inboxAddress() && (process.env.RESEND_API_KEY || (smtp.host && smtp.user && smtp.pass)));
 }
 
 function fromAddress() {
-  return process.env.MAIL_FROM || (process.env.SMTP_USER ? `Keckson Media <${process.env.SMTP_USER}>` : "Keckson Media <onboarding@resend.dev>");
+  const smtp = smtpSettings();
+  return process.env.MAIL_FROM || (!process.env.RESEND_API_KEY && smtp.user ? `Keckson Media <${smtp.user}>` : "Keckson Media <onboarding@resend.dev>");
 }
 
 async function sendWithResend(message: MailMessage) {
@@ -66,12 +69,12 @@ let transporter: ReturnType<typeof nodemailer.createTransport> | null = null;
 
 async function sendWithSmtp(message: MailMessage) {
   if (!transporter) {
-    const port = Number(process.env.SMTP_PORT || 465);
+    const smtp = smtpSettings();
     transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port,
-      secure: port === 465,
-      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+      host: smtp.host,
+      port: smtp.port,
+      secure: smtp.port === 465,
+      auth: { user: smtp.user, pass: smtp.pass },
     });
   }
   await transporter.sendMail({
@@ -96,7 +99,7 @@ async function sendWithSmtp(message: MailMessage) {
 export async function sendMail(message: MailMessage): Promise<boolean> {
   const recipients = Array.isArray(message.to) ? message.to.filter(Boolean) : message.to;
   if (!recipients || (Array.isArray(recipients) && recipients.length === 0)) return false;
-  if (!process.env.RESEND_API_KEY && !(process.env.SMTP_HOST && process.env.SMTP_USER)) {
+  if (!isMailConfigured()) {
     console.warn(`[mail] non configuré — e-mail « ${message.subject} » non envoyé.`);
     return false;
   }

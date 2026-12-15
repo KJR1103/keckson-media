@@ -1,5 +1,6 @@
 import Link from "next/link";
 import PartnersBand from "./PartnersBand";
+import { ContactModalButton, PartnerModalButton, TalentModalButton } from "./forms/QuickForms";
 import { CATEGORIES } from "@/lib/categories";
 
 export default function Footer() {
@@ -35,16 +36,16 @@ export default function Footer() {
               <li><Link href="/hit10">Hit 10</Link></li>
               <li><Link href="/podcasts">Podcasts</Link></li>
               <li><a href="https://www.youtube.com/@keckson_media/live" target="_blank" rel="noopener noreferrer">Directs</a></li>
-              <li><Link href="/talents#soumettre">Soumettre un talent</Link></li>
+              <li><TalentModalButton className="footLink" label="Soumettre un talent" /></li>
             </ul>
           </div>
           <div>
             <h4>Suivre</h4>
             <ul>
               <li><a href="https://www.youtube.com/@keckson_media" target="_blank" rel="noopener noreferrer">YouTube</a></li>
-              <li><Link href="/contact">Contact</Link></li>
+              <li><ContactModalButton className="footLink" label="Contact" /></li>
               <li><Link href="/partenaires">Partenaires</Link></li>
-              <li><Link href="/partenaires#devenir-partenaire">Devenir partenaire</Link></li>
+              <li><PartnerModalButton className="footLink" label="Devenir partenaire" /></li>
               <li><Link href="/admin/connexion">Espace rédaction</Link></li>
             </ul>
           </div>

@@ -9,6 +9,7 @@ import Thumb from "@/components/Thumb";
 import ArticleCard from "@/components/ArticleCard";
 import CategoryNav from "@/components/CategoryNav";
 import { getPublishedArticles } from "@/lib/server/data";
+import { TalentModalButton } from "@/components/forms/QuickForms";
 import {
   getChannelVideos,
   getRencontreVideos,
@@ -170,7 +171,7 @@ export default async function Home() {
               <p>Musique, danse, humour, mode, création… Envoie ta candidature ou recommande un artiste : la rédaction étudie chaque proposition.</p>
             </div>
             <div className="talentAction">
-              <Link className="btn shine" href="/talents#soumettre">Soumettre un talent</Link>
+              <TalentModalButton className="btn shine" label="Soumettre un talent" />
               <Link className="btn ghost" href="/talents">Voir les révélations</Link>
             </div>
           </div>

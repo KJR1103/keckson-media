@@ -22,7 +22,7 @@ export default async function Connexion() {
         ) : (
           <div className="setupBox">
             <h2>Configuration requise</h2>
-            <p>La base de données n&apos;est pas encore reliée au site. Dans Vercel : <b>Storage → Create → Neon (Postgres)</b>, puis ajoutez <code>ADMIN_EMAIL</code>, <code>ADMIN_PASSWORD</code> et <code>AUTH_SECRET</code> dans les variables d&apos;environnement et redéployez.</p>
+            <p>La base de données n&apos;est pas encore reliée au site. Dans Vercel : <b>Storage → Create → Neon (Postgres)</b>, puis ajoutez <code>ADMIN_PASSWORD</code> dans les variables d&apos;environnement et redéployez. Le guide pas à pas est dans <code>CONFIGURATION.md</code>.</p>
           </div>
         )}
         <Link className="more backLink" href="/">← Retour au site</Link>

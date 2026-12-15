@@ -1,9 +1,10 @@
 import "server-only";
-import { createHmac, randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db, isDbConfigured } from "./db";
+import { adminEmail } from "./settings";
 
 const scrypt = promisify(scryptCb) as (password: string, salt: Buffer, keylen: number) => Promise<Buffer>;
 
@@ -22,11 +23,10 @@ const SESSION_DAYS = 7;
 function secret() {
   const value = process.env.AUTH_SECRET;
   if (value && value.length >= 16) return value;
-  if (process.env.NODE_ENV === "production" && process.env.VERCEL_ENV === "production") {
-    throw new Error("AUTH_SECRET manquant : ajoutez une chaîne aléatoire d'au moins 32 caractères.");
-  }
-  // Repli de développement / prévisualisation : dérivé des identifiants admin.
-  return `km-dev-${process.env.ADMIN_PASSWORD ?? "local"}-${process.env.DATABASE_URL ?? ""}`;
+  // Sans AUTH_SECRET : clé dérivée de secrets déjà présents côté serveur (jamais exposés au navigateur).
+  return createHash("sha256")
+    .update(`km|${process.env.DATABASE_URL ?? process.env.POSTGRES_URL ?? ""}|${process.env.ADMIN_PASSWORD ?? ""}`)
+    .digest("base64url");
 }
 
 export async function hashPassword(password: string) {
@@ -112,7 +112,7 @@ export async function requireUser(role?: Role): Promise<SessionUser> {
  * Le mot de passe de l'environnement n'écrase jamais un mot de passe changé ensuite.
  */
 export async function ensureBootstrapAdmin() {
-  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const email = adminEmail();
   const password = process.env.ADMIN_PASSWORD;
   if (!email || !password || !isDbConfigured()) return;
   const client = await db();

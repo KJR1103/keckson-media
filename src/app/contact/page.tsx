@@ -3,7 +3,7 @@ import Footer from "@/components/Footer";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import ContactForm from "@/components/forms/ContactForm";
 import { pageMetadata } from "@/lib/seo";
-import Link from "next/link";
+import { PartnerModalButton } from "@/components/forms/QuickForms";
 
 export const metadata = pageMetadata({
   title: "Contact",
@@ -21,7 +21,7 @@ export default function Contact() {
         <h1 className="hd pt pageIn" style={{ margin: "12px 0 20px" }}>Contact</h1>
         <p className="pageLead pageIn">
           Une info, une suggestion de sujet, une question ? Écrivez-nous. Pour un partenariat, utilisez plutôt le{" "}
-          <Link className="more" href="/partenaires#devenir-partenaire">formulaire partenaires</Link>.
+          <PartnerModalButton className="more linkLike" label="formulaire partenaires" />.
         </p>
         <ContactForm />
       </main>

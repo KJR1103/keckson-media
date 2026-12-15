@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PartnerModalButton } from "./forms/QuickForms";
 import { getActivePartners } from "@/lib/server/data";
 
 export default async function PartnersBand() {
@@ -47,10 +47,15 @@ export default async function PartnersBand() {
             <strong>Vous souhaitez travailler avec nous&nbsp;?</strong> Sponsoring d&apos;émission, publicité, contenu de marque :
             associez votre image à la culture guinéenne.
           </p>
-          <Link className="btn shine" href="/partenaires#devenir-partenaire">
-            Devenir partenaire
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-          </Link>
+          <PartnerModalButton
+            className="btn shine"
+            label={
+              <>
+                Devenir partenaire
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </>
+            }
+          />
         </div>
       </div>
     </section>

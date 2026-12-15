@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { INITIAL_FORM_STATE, type FormState } from "@/lib/form-state";
 
@@ -83,9 +83,19 @@ export function SubmitButton({ label, pendingLabel = "Envoi en cours…", classN
 }
 
 export function FormMessage({ state }: { state: FormState }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Affiche toujours la confirmation (ou l'erreur), même en bas d'une fenêtre ou d'une longue page.
+    if (!state.message || !ref.current) return;
+    ref.current.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (state.ok) {
+      // Prévient une éventuelle fenêtre (FormModal) pour afficher l'écran de remerciement.
+      ref.current.dispatchEvent(new CustomEvent("km:form-success", { bubbles: true, detail: state.message }));
+    }
+  }, [state]);
   if (!state.message) return null;
   return (
-    <div className={`formMsg ${state.ok ? "ok" : "ko"} full`} role={state.ok ? "status" : "alert"}>
+    <div ref={ref} className={`formMsg ${state.ok ? "ok" : "ko"} full`} role={state.ok ? "status" : "alert"}>
       {state.ok ? (
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
       ) : (
