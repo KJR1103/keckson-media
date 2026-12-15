@@ -2,7 +2,7 @@ import Link from "next/link";
 import { can, requireUser } from "@/lib/server/auth";
 import { db } from "@/lib/server/db";
 import { isMailConfigured } from "@/lib/server/mailer";
-import { isBlobConfigured, isStorageAvailable } from "@/lib/server/storage";
+import { isBlobConfigured, isDirectUploadAvailable, isStorageAvailable, storageProblem } from "@/lib/server/storage";
 import { categoryLabel } from "@/lib/categories";
 import { formatDateTimeFr } from "@/lib/dates";
 import { StatusPill } from "@/components/admin/StatusPill";
@@ -45,7 +45,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     ? [
         { ok: true, label: "Base de données reliée" },
         { ok: isMailConfigured(), label: "Envoi des e-mails (formulaires → votre boîte)" },
-        { ok: isBlobConfigured() || isStorageAvailable(), label: isBlobConfigured() ? "Stockage photos & vidéos (Vercel Blob)" : "Stockage photos & vidéos (local, développement)" },
+        {
+          ok: isStorageAvailable(),
+          label: isStorageAvailable()
+            ? isBlobConfigured()
+              ? `Stockage photos & vidéos (Vercel Blob${isDirectUploadAvailable() ? ", vidéos lourdes acceptées" : ", 4 Mo max par fichier"})`
+              : "Stockage photos & vidéos (local, développement)"
+            : `Stockage photos & vidéos — ${storageProblem()}`,
+        },
         { ok: Boolean(process.env.YOUTUBE_API_KEY), label: "API YouTube" },
       ]
     : [];
@@ -105,7 +112,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <div className="cardHead"><h2>État de la configuration</h2></div>
           <ul className="checks">
             {checks.map((c) => (
-              <li key={c.label} className={c.ok ? "ok" : "ko"}>{c.ok ? "✓" : "!"} {c.label}{c.ok ? "" : " — à configurer"}</li>
+              <li key={c.label} className={c.ok ? "ok" : "ko"}>{c.ok ? "✓" : "!"} {c.label}{c.ok || c.label.includes("—") ? "" : " — à configurer"}</li>
             ))}
           </ul>
         </section>

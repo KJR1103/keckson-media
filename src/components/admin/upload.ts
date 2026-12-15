@@ -20,7 +20,8 @@ export async function uploadMedia(file: File, blobEnabled: boolean, onProgress?:
   data.set("file", file);
   onProgress?.(30);
   const res = await fetch("/api/admin/upload", { method: "POST", body: data });
-  const json = (await res.json()) as { url?: string; error?: string };
+  if (res.status === 413) throw new Error("Fichier trop lourd pour cet envoi (4 Mo maximum). Réduisez la photo ou utilisez un lien YouTube pour la vidéo.");
+  const json = (await res.json().catch(() => ({ error: `Erreur ${res.status} pendant l'envoi.` }))) as { url?: string; error?: string };
   if (!res.ok || !json.url) throw new Error(json.error || "Échec de l'envoi.");
   onProgress?.(100);
   return json.url;

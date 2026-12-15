@@ -67,7 +67,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
     mainEntityOfPage: url,
     image: image ? [image.startsWith("/") ? absoluteUrl(image) : image] : undefined,
     author: { "@type": "Person", name: article.author_name || "Rédaction Keckson Media" },
-    publisher: { "@type": "Organization", name: SITE_NAME, logo: { "@type": "ImageObject", url: absoluteUrl("/logo-keckson.jpeg") } },
+    publisher: { "@type": "Organization", name: SITE_NAME, logo: { "@type": "ImageObject", url: absoluteUrl("/logo-keckson.png") } },
     inLanguage: "fr-FR",
   };
 

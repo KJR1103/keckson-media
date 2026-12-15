@@ -39,7 +39,7 @@ function fromAddress() {
 async function sendWithResend(message: MailMessage) {
   const attachments = [
     ...(message.inline ?? []).map((name) => ({
-      filename: `${name}.${name === "logo" || name === "banner" ? "jpg" : "png"}`,
+      filename: `${name}.${name === "banner" ? "jpg" : "png"}`,
       content: EMAIL_ASSETS[name],
       content_id: name,
     })),
@@ -86,7 +86,7 @@ async function sendWithSmtp(message: MailMessage) {
     replyTo: message.replyTo,
     attachments: [
       ...(message.inline ?? []).map((name) => ({
-        filename: `${name}.${name === "logo" || name === "banner" ? "jpg" : "png"}`,
+        filename: `${name}.${name === "banner" ? "jpg" : "png"}`,
         content: Buffer.from(EMAIL_ASSETS[name], "base64"),
         cid: name,
       })),

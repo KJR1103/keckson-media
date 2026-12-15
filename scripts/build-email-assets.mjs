@@ -46,10 +46,9 @@ for (const [name, svg] of Object.entries(icons)) {
 }
 
 out.logo = (
-  await sharp("public/logo-keckson.jpg")
-    .extract({ left: 150, top: 150, width: 870, height: 960 })
-    .resize(180)
-    .jpeg({ quality: 82 })
+  await sharp("public/logo-keckson.png")
+    .resize(128)
+    .png({ compressionLevel: 9 })
     .toBuffer()
 ).toString("base64");
 

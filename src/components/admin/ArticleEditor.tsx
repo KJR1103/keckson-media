@@ -27,8 +27,13 @@ interface Props {
   channelVideos: { id: string; title: string }[];
   blobEnabled: boolean;
   storageAvailable: boolean;
+  storageHelp?: string | null;
   readOnly?: boolean;
 }
+
+const IMAGE_ACCEPT = "image/jpeg,image/png,image/webp,image/gif,image/avif";
+const VIDEO_ACCEPT = "video/mp4,video/webm,video/quicktime";
+const altFrom = (name: string) => name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").replace(/[\[\]]/g, "");
 
 const TEMPLATE = `Rédigez ici l'introduction de votre article.
 
@@ -39,7 +44,7 @@ Développez votre sujet. Utilisez **le gras** pour les mots importants.
 > Une citation forte de la personne interviewée.
 `;
 
-export default function ArticleEditor({ article, role, channelVideos, blobEnabled, storageAvailable, readOnly }: Props) {
+export default function ArticleEditor({ article, role, channelVideos, blobEnabled, storageAvailable, storageHelp, readOnly }: Props) {
   const { state, onSubmit, pending } = useServerForm(saveArticle);
   const e = state.errors ?? {};
   const [title, setTitle] = useState(article?.title ?? "");
@@ -89,16 +94,49 @@ export default function ArticleEditor({ article, role, channelVideos, blobEnable
     }
   };
 
-  const pick = (accept: string, cb: (file: File) => void) => {
+  const pick = (accept: string, cb: (file: File) => void, multiple = false) => {
     const input = document.createElement("input");
     input.type = "file";
     input.accept = accept;
-    input.onchange = () => {
-      const file = input.files?.[0];
-      if (file) cb(file);
+    input.multiple = multiple;
+    input.onchange = async () => {
+      // Plusieurs fichiers : envoyés l'un après l'autre, dans l'ordre choisi.
+      for (const file of Array.from(input.files ?? [])) await cb(file);
     };
     input.click();
   };
+
+  /** Envoie des photos/vidéos et les insère dans le texte (boutons, glisser-déposer, coller). */
+  const insertFiles = async (files: File[]) => {
+    const media = files.filter((f) => f.type.startsWith("image/") || f.type.startsWith("video/"));
+    if (!media.length) return;
+    if (!storageAvailable) {
+      setUploadError(storageHelp || "Téléversement indisponible.");
+      return;
+    }
+    for (const [i, file] of media.entries()) {
+      const isVideo = file.type.startsWith("video/");
+      const label = `${isVideo ? "Vidéo" : "Photo"}${media.length > 1 ? ` ${i + 1}/${media.length}` : ""}`;
+      const url = await doUpload(file, label);
+      if (!url) break;
+      setContentAndInsert(isVideo ? `[[video:${url}|Légende de la vidéo]]` : `![${altFrom(file.name)}](${url})`);
+    }
+  };
+
+  // Insertion à la position du curseur en tenant compte des insertions successives.
+  const setContentAndInsert = (block: string) => {
+    setContent((current) => {
+      const el = textRef.current;
+      const pos = Math.min(el?.selectionEnd ?? current.length, current.length);
+      const prefix = current.slice(0, pos).replace(/\n*$/, "");
+      const rest = current.slice(pos).replace(/^\n*/, "");
+      const next = `${prefix}${prefix ? "\n\n" : ""}${block}\n\n${rest}`;
+      const caret = next.length - rest.length;
+      requestAnimationFrame(() => el?.setSelectionRange(caret, caret));
+      return next;
+    });
+  };
+  const [dragging, setDragging] = useState(false);
 
   const isPublished = article?.status === "publie";
   const ytPreview = video ? youtubeIdFromUrl(video) : null;
@@ -140,24 +178,16 @@ export default function ArticleEditor({ article, role, channelVideos, blobEnable
                   <button
                     type="button"
                     disabled={!storageAvailable || !!progress}
-                    onClick={() =>
-                      pick("image/*", async (file) => {
-                        const url = await doUpload(file, "Photo");
-                        if (url) insertBlock(`![${file.name.replace(/\.[^.]+$/, "")}](${url})`);
-                      })
-                    }
+                    title="Choisir une ou plusieurs photos depuis l'ordinateur ou le téléphone"
+                    onClick={() => pick(IMAGE_ACCEPT, (file) => insertFiles([file]), true)}
                   >
-                    📷 Photo
+                    📷 Photos
                   </button>
                   <button
                     type="button"
                     disabled={!storageAvailable || !!progress}
-                    onClick={() =>
-                      pick("video/mp4,video/webm,video/quicktime", async (file) => {
-                        const url = await doUpload(file, "Vidéo");
-                        if (url) insertBlock(`[[video:${url}|Légende de la vidéo]]`);
-                      })
-                    }
+                    title="Choisir une vidéo (MP4, WebM, MOV) depuis l'ordinateur ou le téléphone"
+                    onClick={() => pick(VIDEO_ACCEPT, (file) => insertFiles([file]))}
                   >
                     🎬 Vidéo
                   </button>
@@ -172,9 +202,30 @@ export default function ArticleEditor({ article, role, channelVideos, blobEnable
                   </button>
                 </div>
               )}
+              {!readOnly && !storageAvailable && storageHelp && (
+                <p className="storageWarn" role="note">⚠ Téléversement de photos et vidéos indisponible : {storageHelp}</p>
+              )}
               <textarea
                 ref={textRef}
-                className="editorText"
+                className={`editorText${dragging ? " dragOver" : ""}`}
+                onDragOver={(ev) => {
+                  if (readOnly || !Array.from(ev.dataTransfer.types).includes("Files")) return;
+                  ev.preventDefault();
+                  setDragging(true);
+                }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={(ev) => {
+                  if (readOnly || !ev.dataTransfer.files.length) return;
+                  ev.preventDefault();
+                  setDragging(false);
+                  void insertFiles(Array.from(ev.dataTransfer.files));
+                }}
+                onPaste={(ev) => {
+                  const files = Array.from(ev.clipboardData.files);
+                  if (readOnly || !files.length) return;
+                  ev.preventDefault();
+                  void insertFiles(files);
+                }}
                 value={content}
                 onChange={(ev) => setContent(ev.target.value)}
                 rows={22}
@@ -190,7 +241,7 @@ export default function ArticleEditor({ article, role, channelVideos, blobEnable
                   <li><code>**gras**</code>, <code>*italique*</code>, <code>[texte](https://lien)</code></li>
                   <li><code>&gt; citation</code> — mise en avant turquoise</li>
                   <li>Laissez une ligne vide entre deux paragraphes.</li>
-                  <li>Les boutons Photo / Vidéo envoient le fichier et l&apos;insèrent à l&apos;endroit du curseur.</li>
+                  <li>Les boutons Photos / Vidéo envoient vos fichiers et les insèrent à l&apos;endroit du curseur. Vous pouvez aussi <b>glisser-déposer</b> des photos ou vidéos dans le texte, ou <b>coller</b> une image (Ctrl/Cmd + V).</li>
                 </ul>
               </details>
             </>
@@ -275,7 +326,7 @@ export default function ArticleEditor({ article, role, channelVideos, blobEnable
                 type="button"
                 className="dropBtn"
                 disabled={!storageAvailable || !!progress}
-                onClick={() => pick("image/*", async (file) => {
+                onClick={() => pick(IMAGE_ACCEPT, async (file) => {
                   const url = await doUpload(file, "Couverture");
                   if (url) setCover(url);
                 })}
@@ -284,7 +335,7 @@ export default function ArticleEditor({ article, role, channelVideos, blobEnable
               </button>
             )
           )}
-          {!storageAvailable && <p className="hint">Stockage de fichiers non configuré : collez l&apos;URL d&apos;une image.</p>}
+          {!storageAvailable && <p className="hint">Téléversement indisponible pour l&apos;instant : collez l&apos;URL d&apos;une image.</p>}
           {!readOnly && (
             <input className="smallInput" placeholder="…ou collez l'URL d'une image (https://)" value={cover} onChange={(ev) => setCover(ev.target.value.trim())} />
           )}
@@ -317,7 +368,7 @@ export default function ArticleEditor({ article, role, channelVideos, blobEnable
                 type="button"
                 className="dropBtn"
                 disabled={!storageAvailable || !!progress}
-                onClick={() => pick("video/mp4,video/webm,video/quicktime", async (file) => {
+                onClick={() => pick(VIDEO_ACCEPT, async (file) => {
                   const url = await doUpload(file, "Vidéo");
                   if (url) setVideo(url);
                 })}

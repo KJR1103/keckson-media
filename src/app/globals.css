@@ -117,8 +117,7 @@ a:hover {
   width: 42px;
   height: 42px;
   flex: none;
-  border-radius: 10px;
-  background: var(--sf) url(/logo-keckson.jpeg) 49% 26% / 173% no-repeat;
+  background: url(/logo-keckson.png) center / contain no-repeat;
 }
 
 .brand {
@@ -792,8 +791,7 @@ a:hover {
   width: 132px;
   height: 96px;
   margin-bottom: 1rem;
-  border-radius: 0.6rem;
-  background: var(--bg) url(/logo-keckson.jpeg) center / contain no-repeat;
+  background: url(/logo-keckson.png) left center / contain no-repeat;
 }
 
 .cp {
