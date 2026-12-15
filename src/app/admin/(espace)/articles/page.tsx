@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/server/auth";
+import { can, requireUser } from "@/lib/server/auth";
 import { db } from "@/lib/server/db";
 import { categoryLabel } from "@/lib/categories";
 import { formatDateTimeFr } from "@/lib/dates";
@@ -17,6 +17,7 @@ const FILTERS = [
 
 export default async function ArticlesAdmin({ searchParams }: { searchParams: Promise<{ statut?: string; ok?: string }> }) {
   const user = await requireUser();
+  const seeAll = can(user, "articles.all");
   const { statut = "", ok } = await searchParams;
   const sql = await db();
   const filter = FILTERS.some((f) => f.key === statut) ? statut : "";
@@ -24,7 +25,7 @@ export default async function ArticlesAdmin({ searchParams }: { searchParams: Pr
     SELECT a.id, a.title, a.slug, a.category, a.status, a.featured, u.name AS author_name, a.updated_at
     FROM articles a LEFT JOIN users u ON u.id = a.author_id
     WHERE TRUE
-      ${user.role === "admin" ? sql`` : sql`AND a.author_id = ${user.id}`}
+      ${seeAll ? sql`` : sql`AND a.author_id = ${user.id}`}
       ${filter ? sql`AND a.status = ${filter}` : sql``}
     ORDER BY CASE WHEN a.status = 'en_attente' THEN 0 ELSE 1 END, a.updated_at DESC
     LIMIT 200
@@ -34,8 +35,8 @@ export default async function ArticlesAdmin({ searchParams }: { searchParams: Pr
     <>
       <header className="admHead">
         <div>
-          <span className="kickLine">{user.role === "admin" ? "Rédaction" : "Mes contenus"}</span>
-          <h1 className="hd">{user.role === "admin" ? "Articles" : "Mes articles"}</h1>
+          <span className="kickLine">{seeAll ? "Rédaction" : "Mes contenus"}</span>
+          <h1 className="hd">{seeAll ? "Articles" : "Mes articles"}</h1>
         </div>
         <Link className="btn" href="/admin/articles/nouveau">+ Nouvel article</Link>
       </header>
@@ -53,7 +54,7 @@ export default async function ArticlesAdmin({ searchParams }: { searchParams: Pr
         ) : (
           <table className="admTable">
             <thead>
-              <tr><th>Titre</th><th>Rubrique</th>{user.role === "admin" && <th>Auteur</th>}<th>Statut</th><th>Modifié</th></tr>
+              <tr><th>Titre</th><th>Rubrique</th>{seeAll && <th>Auteur</th>}<th>Statut</th><th>Modifié</th></tr>
             </thead>
             <tbody>
               {rows.map((a) => (
@@ -63,7 +64,7 @@ export default async function ArticlesAdmin({ searchParams }: { searchParams: Pr
                     {a.status === "publie" && <Link className="tiny" href={`/articles/${a.slug}`} target="_blank">voir en ligne ↗</Link>}
                   </td>
                   <td>{categoryLabel(a.category)}</td>
-                  {user.role === "admin" && <td>{a.author_name ?? "—"}</td>}
+                  {seeAll && <td>{a.author_name ?? "—"}</td>}
                   <td><StatusPill status={a.status} /></td>
                   <td className="nowrap">{formatDateTimeFr(a.updated_at)}</td>
                 </tr>

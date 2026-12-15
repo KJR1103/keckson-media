@@ -7,7 +7,7 @@ import { formatDateTimeFr } from "@/lib/dates";
 export const metadata = { title: "Messages" };
 
 export default async function MessagesAdmin() {
-  await requireUser("admin");
+  await requireUser("messages");
   const sql = await db();
   const messages = await sql<{ id: number; name: string; email: string; subject: string | null; message: string; created_at: Date }[]>`
     SELECT * FROM contact_messages ORDER BY created_at DESC LIMIT 200

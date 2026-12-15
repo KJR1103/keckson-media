@@ -8,8 +8,8 @@ import { INITIAL_FORM_STATE, type FormState } from "@/lib/form-state";
  * Envoi via action serveur sans la réinitialisation automatique de React 19
  * (la saisie est conservée en cas d'erreur de validation).
  */
-export function useServerForm(action: (prev: FormState, data: FormData) => Promise<FormState>) {
-  const [state, dispatch, pending] = useActionState(action, INITIAL_FORM_STATE);
+export function useServerForm<S extends FormState = FormState>(action: (prev: Awaited<S>, data: FormData) => Promise<S>) {
+  const [state, dispatch, pending] = useActionState<S, FormData>(action, INITIAL_FORM_STATE as Awaited<S>);
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);

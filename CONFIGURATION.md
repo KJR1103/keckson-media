@@ -72,16 +72,45 @@ Google demande un « mot de passe d'application » (différent de votre mot de p
 4. Remplissez le formulaire « Devenir partenaire » en bas du site : vous devez recevoir l'e-mail dans votre Gmail
    (pensez à regarder dans **Promotions** ou **Spam** la première fois, et marquez-le « Non spam »).
 
-## Ajouter un administrateur, puis des rédacteurs
+## Ajouter un administrateur ou un rédacteur (avec son e-mail seulement)
 
-Espace rédaction → **Équipe** → nom, e-mail, mot de passe provisoire, puis le **rôle** :
-- **Administrateur** : mêmes droits que vous. Il peut à son tour créer des administrateurs et des rédacteurs.
-- **Rédacteur** : ne voit que **son** espace (tableau de bord, **ses** articles, son compte). Il n'a accès ni aux articles
-  des autres, ni aux talents, partenaires, messages ou à l'équipe.
+Espace rédaction → **Équipe** → **Inviter un membre** : nom, e-mail, **rôle**, puis les **permissions** (cochées
+automatiquement selon le rôle, modifiables case par case) → **Envoyer l'invitation**.
 
-La personne reçoit un e-mail de bienvenue ; communiquez-lui le mot de passe provisoire, qu'elle change dans **Mon compte**.
-Un administrateur peut aussi changer le rôle, désactiver un compte ou réinitialiser un mot de passe. Personne ne peut
-modifier son propre rôle ni désactiver son propre compte.
+1. La personne reçoit un e-mail « Votre invitation à l'espace rédaction » avec un bouton **Activer mon compte**.
+2. Elle choisit **elle-même** son mot de passe (8 caractères minimum, lettres et chiffres). Vous ne le connaissez jamais.
+3. Elle est connectée directement à son tableau de bord privé.
+
+Le lien est personnel, valable **7 jours** et utilisable **une seule fois**. S'il expire : bouton **Renvoyer l'invitation**.
+Si l'envoi d'e-mails n'est pas encore configuré, le lien s'affiche à l'écran : envoyez-le par WhatsApp ou SMS.
+
+### Rôles et permissions individuelles
+
+| Permission | Administrateur (défaut) | Rédacteur (défaut) |
+|---|---|---|
+| Écrire ses articles et les soumettre à validation | ✓ | ✓ |
+| Valider et publier les articles | ✓ | — |
+| Voir et modifier les articles de toute l'équipe | ✓ | — |
+| Gérer l'équipe (inviter, rôles, permissions, désactiver) | ✓ | — |
+| Gérer les talents | ✓ | — |
+| Gérer les partenaires | ✓ | — |
+| Lire les messages de contact | ✓ | — |
+
+Chaque case se change par personne dans **Équipe → Permissions**. Exemple : un rédacteur qui gère aussi les talents.
+Le menu de chacun n'affiche que ce qu'il a le droit de voir ; une adresse tapée à la main est refusée côté serveur.
+
+- **Propriétaire** (vous, `renekaba1103@gmail.com`) : toutes les permissions, toujours. Aucun autre administrateur ne
+  peut modifier, rétrograder ni désactiver votre compte.
+- Personne ne peut modifier son propre rôle, ses permissions, ni désactiver son propre compte.
+- **Désactiver** un compte le déconnecte immédiatement, sur tous ses appareils.
+
+### Connexion sécurisée
+
+- Mots de passe chiffrés (scrypt), jamais visibles ni envoyés par e-mail.
+- **Mot de passe oublié ?** sur la page de connexion : lien par e-mail valable 2 heures, usage unique.
+- Changer son mot de passe (ou le réinitialiser) déconnecte les autres appareils. **Mon compte** propose aussi
+  « Me déconnecter de tous les appareils ».
+- Limite de tentatives de connexion par adresse IP.
 
 ## Partenaires affichés sur le site
 
@@ -92,7 +121,7 @@ Aucun logo d'exemple ni emplacement « votre logo ici » : tant qu'aucun partena
 ## Fonctionnement
 
 - **Rédacteur** : écrit (texte, photos, vidéos, vidéo YouTube de la chaîne), enregistre en brouillon, **soumet à validation**. Il ne peut pas publier.
-- **Administrateur (vous)** : reçoit un e-mail « Article à valider », relit, **valide et publie** ou **renvoie avec un commentaire**
+- **Administrateur (vous)** et toute personne ayant la permission « Valider et publier » : reçoit un e-mail « Article à valider », relit, **valide et publie** ou **renvoie avec un commentaire**
   (le rédacteur est prévenu par e-mail). Vous gérez aussi les talents, les logos partenaires du pied de page, les messages et l'équipe.
 - Les formulaires **Talents**, **Devenir partenaire** et **Contact** s'ouvrent dans une fenêtre, sans quitter la page.
   Ils arrivent dans votre boîte (logo, illustrations, mise en forme) et sont aussi enregistrés dans l'espace rédaction.
@@ -116,7 +145,9 @@ Stack : Next.js 16 (App Router, Server Actions, `proxy.ts`), Postgres (`postgres
 |---|---|
 | Adresse du propriétaire (défauts admin/e-mails) | `src/lib/server/settings.ts` |
 | Schéma SQL (créé au premier accès, idempotent) | `src/lib/server/db.ts` |
-| Sessions (cookie HMAC signé, mots de passe scrypt) | `src/lib/server/auth.ts` |
+| Sessions (cookie HMAC signé + `session_version`), invitations, liens à usage unique | `src/lib/server/auth.ts` |
+| Liste des permissions et valeurs par défaut des rôles | `src/lib/permissions.ts` |
+| Pages publiques d'activation et de mot de passe oublié | `src/app/admin/activer`, `src/app/admin/mot-de-passe-oublie` |
 | Actions admin (articles, validation, équipe, partenaires) | `src/app/admin/actions.ts` |
 | Formulaires publics (talents, partenaires, contact) | `src/app/actions/forms.ts` |
 | Gabarit e-mail HTML | `src/lib/server/email-template.ts` |
@@ -129,6 +160,7 @@ puis `npm run dev`. Sans Blob, les fichiers sont écrits dans `public/uploads/` 
 `LOCAL_UPLOADS=1` pour l'autoriser avec `next start`). Sans `SMTP_PASS`/`RESEND_API_KEY`, les e-mails sont
 ignorés (avertissement dans la console) mais les demandes restent enregistrées en base.
 
-Sécurité : chaque page et action admin revérifie la session et le rôle en base (`requireUser`) ; `proxy.ts` ne fait
+Sécurité : chaque page et action admin revérifie la session et la permission en base (`requireUser(permission)`) ;
+les jetons d'invitation/réinitialisation ne sont stockés que sous forme de hash SHA-256 (table `user_tokens`) ; `proxy.ts` ne fait
 qu'une redirection optimiste. Formulaires publics : pot de miel, délai minimal de remplissage, limite de 5 envois
 par 10 minutes et par IP (mémoire de l'instance).
