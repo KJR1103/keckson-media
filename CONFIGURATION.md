@@ -133,8 +133,32 @@ Aucun logo d'exemple ni emplacement « votre logo ici » : tant qu'aucun partena
   Chaque photo passe par une fenêtre de **recadrage** : format (original, 16:9, 4:3, carré, portrait), zoom,
   rotation, redressement et légende. Le panneau « Photos dans l'article » permet ensuite de **recadrer**, **déplacer**
   ou **retirer** chaque photo.
+- **Rédiger (éditeur visuel)** : l'article s'écrit bloc par bloc. Le bouton **＋** entre deux paragraphes insère à
+  cet endroit une **photo** (ou plusieurs), un **intertitre**, une **citation** ou une **vidéo** ; on continue ensuite
+  d'écrire juste en dessous. Chaque bloc peut être monté (↑), descendu (↓) ou supprimé (✕). L'onglet **Texte brut**
+  reste disponible.
+- **Accueil** : les derniers articles défilent dans un **carrousel** (flèches, miniatures, glissement au doigt,
+  défilement automatique) avec leur résumé : on parcourt l'actualité sans ouvrir chaque article.
 - **Réglages avancés (administrateurs)** : dans l'éditeur, panneau « Réglages avancés » pour changer l'**auteur affiché**,
   la **date de publication** et l'**adresse (URL)** de l'article. Une ancienne adresse redirige automatiquement vers la nouvelle.
+
+## Une invitation (ou un e-mail) n'arrive pas ?
+
+Dans **Équipe**, cliquez sur **✉ M'envoyer un e-mail de test** : le site essaie d'envoyer un e-mail et affiche la
+**raison exacte** en cas d'échec. Lors d'une invitation, le **lien d'activation** s'affiche toujours avec les boutons
+**Copier** et **WhatsApp** : on peut l'envoyer soi-même si l'e-mail tarde.
+
+Causes les plus fréquentes :
+- **« Resend est en mode test »** : une clé `RESEND_API_KEY` sans domaine vérifié n'envoie qu'à l'adresse du compte
+  Resend (les formulaires vous arrivent, mais pas les invitations). Solution la plus simple : **supprimez
+  `RESEND_API_KEY`** dans Vercel pour utiliser Gmail (Étape 4), ou vérifiez un domaine sur resend.com/domains et ajoutez
+  `MAIL_FROM`. Si Gmail est configuré en plus de Resend, le site bascule désormais automatiquement sur Gmail.
+- **« Gmail refuse la connexion »** : `SMTP_PASS` doit être le **mot de passe d'application** de 16 lettres (Étape 4),
+  pas le mot de passe Gmail, et `SMTP_USER` l'adresse Gmail qui l'a créé.
+- **Rien d'affiché comme erreur** : l'e-mail est parti ; il est probablement dans les **spams / courrier indésirable**
+  ou l'onglet **Promotions** de Gmail.
+
+Après toute modification d'une variable dans Vercel : **Deployments → ⋯ → Redeploy**.
 
 ## Problème de connexion ?
 
@@ -158,7 +182,8 @@ La page de connexion indique la cause exacte :
 | `AUTH_SECRET` | Clé de sécurité des sessions (une longue chaîne aléatoire). Sans elle, une clé est dérivée automatiquement. |
 | `MAIL_TO` | Recevoir les formulaires sur une autre adresse que renekaba1103@gmail.com. |
 | `ADMIN_EMAIL` | Utiliser une autre adresse pour le compte administrateur initial. |
-| `RESEND_API_KEY` | Envoyer via Resend au lieu de Gmail. |
+| `RESEND_API_KEY` | Envoyer via Resend au lieu de Gmail (nécessite un domaine vérifié pour écrire à d'autres adresses que la vôtre). |
+| `MAIL_FROM` | Expéditeur des e-mails avec Resend, ex. `Keckson Media <contact@votre-domaine>`. |
 
 ---
 

@@ -8,6 +8,8 @@ import {
   login,
   requestPasswordReset,
   savePartner,
+  sendTestMail,
+  sendUserAccess,
   type InviteState,
 } from "@/app/admin/actions";
 import { PERMISSIONS, ROLE_DEFAULTS, type Permission, type Role } from "@/lib/permissions";
@@ -59,7 +61,7 @@ export function PermissionChecks({ selected, disabled }: { selected: Permission[
 
 export function InviteUserForm() {
   const { state, onSubmit, pending } = useServerForm<InviteState>(inviteUser);
-  const ref = useResetOnSuccess(state.ok && !state.link, state.stamp);
+  const ref = useResetOnSuccess(state.ok, state.stamp);
   const [role, setRole] = useState<Role>("redacteur");
   const e = state.errors ?? {};
   return (
@@ -78,14 +80,61 @@ export function InviteUserForm() {
         {/* key : les cases reprennent les valeurs par défaut du rôle choisi */}
         <PermissionChecks key={role} selected={ROLE_DEFAULTS[role]} />
       </div>
+      <div className="full"><MailOutcome state={state} /></div>
+      <div className="full"><SubmitButton pending={pending} label="Envoyer l'invitation" pendingLabel="Envoi…" /></div>
+    </form>
+  );
+}
+
+/** Message d'envoi, raison précise d'un échec et lien d'activation à copier. */
+function MailOutcome({ state }: { state: InviteState }) {
+  const [copied, setCopied] = useState(false);
+  if (!state.message) return null;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(state.link ?? "");
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* le champ reste sélectionnable à la main */
+    }
+  };
+  return (
+    <div className="mailOutcome">
       <FormMessage state={state} />
+      {state.reason && (
+        <p className="mailReason"><b>Raison :</b> {state.reason}</p>
+      )}
       {state.link && (
-        <div className="full copyLink">
+        <div className="copyLink">
           <input readOnly value={state.link} aria-label="Lien d'activation" onFocus={(ev) => ev.currentTarget.select()} />
-          <button type="button" className="btn ghost" onClick={() => navigator.clipboard?.writeText(state.link ?? "")}>Copier</button>
+          <button type="button" className="btn ghost" onClick={copy}>{copied ? "Copié ✓" : "Copier"}</button>
+          <a className="btn ghost" href={`https://wa.me/?text=${encodeURIComponent(`Voici ton lien pour activer ton compte Keckson Media : ${state.link}`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
         </div>
       )}
-      <div className="full"><SubmitButton pending={pending} label="Envoyer l'invitation" pendingLabel="Envoi…" /></div>
+    </div>
+  );
+}
+
+/** Bouton « Renvoyer l'invitation » / « Envoyer un lien de mot de passe » avec le résultat affiché sur place. */
+export function SendAccessButton({ id, label }: { id: number; label: string }) {
+  const { state, onSubmit, pending } = useServerForm<InviteState>(sendUserAccess);
+  return (
+    <form onSubmit={onSubmit} className="accessForm">
+      <input type="hidden" name="id" value={id} />
+      <button className="linkBtn" disabled={pending}>{pending ? "Envoi…" : label}</button>
+      <MailOutcome state={state} />
+    </form>
+  );
+}
+
+/** Envoie un e-mail de test à l'administrateur connecté. */
+export function TestMailButton() {
+  const { state, onSubmit, pending } = useServerForm<InviteState>(sendTestMail);
+  return (
+    <form onSubmit={onSubmit} className="accessForm">
+      <button className="btn ghost" disabled={pending}>{pending ? "Envoi…" : "✉ M'envoyer un e-mail de test"}</button>
+      <MailOutcome state={state} />
     </form>
   );
 }

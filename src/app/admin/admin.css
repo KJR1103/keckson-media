@@ -333,3 +333,13 @@
 .vbMenu button:disabled { opacity: 0.4; cursor: not-allowed; }
 @media (hover: none) { .vbPlus { opacity: 0.9; } }
 @media (max-width: 640px) { .vbInsert { height: 32px; } .vbPlus { width: 32px; height: 32px; } .vbInsert::before { left: 40px; } }
+
+/* ---------- Résultat d'envoi d'e-mail ---------- */
+.mailOutcome { display: grid; gap: 0.5rem; }
+.mailReason { margin: 0; padding: 0.7rem 0.9rem; border-left: 3px solid #e0245e; border-radius: 0 0.5rem 0.5rem 0; background: color-mix(in srgb, #e0245e 10%, transparent); font-size: 0.88rem; line-height: 1.5; }
+.mailOutcome .copyLink { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.mailOutcome .copyLink input { flex: 1 1 260px; min-width: 0; }
+.mailTest { display: grid; gap: 0.6rem; margin-top: 1.2rem; padding-top: 1rem; border-top: 1px dashed var(--ln); }
+.mailTest p { margin: 0; }
+.accessForm { display: contents; }
+.btnRow .accessForm .mailOutcome { flex-basis: 100%; order: 10; }
