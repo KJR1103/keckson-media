@@ -1,7 +1,7 @@
 import Link from "next/link";
 import AdminNav, { type NavItem } from "@/components/admin/AdminNav";
 import { logout } from "../actions";
-import { requireUser } from "@/lib/server/auth";
+import { can, requireUser } from "@/lib/server/auth";
 import { db } from "@/lib/server/db";
 
 export default async function EspaceLayout({ children }: { children: React.ReactNode }) {
@@ -14,17 +14,14 @@ export default async function EspaceLayout({ children }: { children: React.React
       (SELECT COUNT(*) FROM partner_requests WHERE status = 'nouveau')::int AS requests
   `;
 
+  const seeAll = can(user, "articles.all");
   const items: NavItem[] = [
     { href: "/admin", label: "Tableau de bord", icon: "◧" },
-    { href: "/admin/articles", label: user.role === "admin" ? "Articles" : "Mes articles", icon: "✎", badge: user.role === "admin" ? counts.pending : undefined },
-    ...(user.role === "admin"
-      ? [
-          { href: "/admin/talents", label: "Talents", icon: "★", badge: counts.talents },
-          { href: "/admin/partenaires", label: "Partenaires", icon: "◈", badge: counts.requests },
-          { href: "/admin/messages", label: "Messages", icon: "✉" },
-          { href: "/admin/utilisateurs", label: "Équipe", icon: "☰" },
-        ]
-      : []),
+    { href: "/admin/articles", label: seeAll ? "Articles" : "Mes articles", icon: "✎", badge: can(user, "articles.publish") && seeAll ? counts.pending : undefined },
+    ...(can(user, "talents") ? [{ href: "/admin/talents", label: "Talents", icon: "★", badge: counts.talents }] : []),
+    ...(can(user, "partners") ? [{ href: "/admin/partenaires", label: "Partenaires", icon: "◈", badge: counts.requests }] : []),
+    ...(can(user, "messages") ? [{ href: "/admin/messages", label: "Messages", icon: "✉" }] : []),
+    ...(can(user, "team") ? [{ href: "/admin/utilisateurs", label: "Équipe", icon: "☰" }] : []),
     { href: "/admin/compte", label: "Mon compte", icon: "⚙" },
   ];
 
@@ -36,7 +33,7 @@ export default async function EspaceLayout({ children }: { children: React.React
           <span className="avatar" aria-hidden="true">{user.name.slice(0, 1).toUpperCase()}</span>
           <div>
             <b>{user.name}</b>
-            <span className={`role ${user.role}`}>{user.role === "admin" ? "Administrateur" : "Rédacteur"}</span>
+            <span className={`role ${user.role}`}>{user.isOwner ? "Propriétaire" : user.role === "admin" ? "Administrateur" : "Rédacteur"}</span>
           </div>
         </div>
         <Link href="/admin/articles/nouveau" className="btn shine newBtn">+ Nouvel article</Link>

@@ -4,7 +4,7 @@ import ArticleEditor from "@/components/admin/ArticleEditor";
 import { ConfirmButton } from "@/components/admin/AdminForms";
 import { StatusPill } from "@/components/admin/StatusPill";
 import { deleteArticle, reviewArticle } from "../../../actions";
-import { requireUser } from "@/lib/server/auth";
+import { can, requireUser } from "@/lib/server/auth";
 import { db } from "@/lib/server/db";
 import { isBlobConfigured, isStorageAvailable } from "@/lib/server/storage";
 import { getChannelVideos } from "@/lib/youtube";
@@ -36,11 +36,12 @@ export default async function EditArticle({ params, searchParams }: { params: Pr
     WHERE a.id = ${Number(id) || 0}
   `;
   if (!article) notFound();
-  if (user.role !== "admin" && article.author_id !== user.id) notFound();
+  const canPublish = can(user, "articles.publish");
+  if (!can(user, "articles.all") && article.author_id !== user.id) notFound();
 
-  const readOnly = user.role !== "admin" && article.status === "publie";
+  const readOnly = !canPublish && article.status === "publie";
   const videos = (await getChannelVideos()) ?? [];
-  const canDelete = user.role === "admin" || (article.author_id === user.id && article.status !== "publie");
+  const canDelete = (canPublish && (article.author_id === user.id || can(user, "articles.all"))) || (article.author_id === user.id && article.status !== "publie");
 
   return (
     <>
@@ -60,11 +61,11 @@ export default async function EditArticle({ params, searchParams }: { params: Pr
         <div className="reviewNote">
           <b>Commentaire de {article.reviewer_name ?? "l'administrateur"} :</b>
           <p>{article.review_note}</p>
-          {user.role !== "admin" && <small>Corrigez l&apos;article puis cliquez sur « Soumettre à validation ».</small>}
+          {!canPublish && <small>Corrigez l&apos;article puis cliquez sur « Soumettre à validation ».</small>}
         </div>
       )}
 
-      {user.role === "admin" && article.status === "en_attente" && (
+      {canPublish && article.status === "en_attente" && (
         <section className="reviewBox">
           <div>
             <h2>Validation</h2>
@@ -95,7 +96,7 @@ export default async function EditArticle({ params, searchParams }: { params: Pr
           featured: article.featured,
           status: article.status,
         }}
-        role={user.role}
+        role={canPublish ? "admin" : "redacteur"}
         channelVideos={videos.slice(0, 50).map((v) => ({ id: v.id, title: v.title }))}
         blobEnabled={isBlobConfigured()}
         storageAvailable={isStorageAvailable()}
@@ -103,7 +104,7 @@ export default async function EditArticle({ params, searchParams }: { params: Pr
       />
 
       <div className="dangerZone">
-        {user.role === "admin" && article.status === "publie" && (
+        {canPublish && article.status === "publie" && (
           <form action={reviewArticle}>
             <input type="hidden" name="id" value={article.id} />
             <input type="hidden" name="decision" value="depublier" />

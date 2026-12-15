@@ -9,7 +9,7 @@ import { formatDateTimeFr } from "@/lib/dates";
 export const metadata = { title: "Talents" };
 
 export default async function TalentsAdmin() {
-  await requireUser("admin");
+  await requireUser("talents");
   const sql = await db();
   const talents = await sql<Talent[]>`SELECT * FROM talents ORDER BY CASE WHEN status = 'nouveau' THEN 0 ELSE 1 END, created_at DESC LIMIT 200`;
 

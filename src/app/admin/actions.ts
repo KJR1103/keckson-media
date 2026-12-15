@@ -5,13 +5,19 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/server/db";
 import {
   authenticate,
+  can,
   clearSessionCookie,
+  consumeTokenAndSetPassword,
+  createUserToken,
   hashPassword,
+  passwordProblem,
   requireUser,
-  setSessionCookie,
+  revokeSessions,
+  startSession,
   verifyPassword,
   type SessionUser,
 } from "@/lib/server/auth";
+import { isPermission, ROLE_DEFAULTS, type Permission } from "@/lib/permissions";
 import { sendMail, inboxAddress } from "@/lib/server/mailer";
 import { renderEmail, INLINE_BASE } from "@/lib/server/email-template";
 import { saveUpload, IMAGE_TYPES } from "@/lib/server/storage";
@@ -44,7 +50,7 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
     return { ok: false, message: "Base de données indisponible. Vérifiez la configuration (DATABASE_URL)." };
   }
   if (!user) return { ok: false, message: "Identifiants incorrects." };
-  await setSessionCookie(user.id);
+  await startSession(user.id);
   redirect("/admin");
 }
 
@@ -70,7 +76,11 @@ async function uniqueSlug(base: string, ignoreId?: number) {
 
 async function notifyReviewers(articleId: number, title: string, author: SessionUser, category: string) {
   const sql = await db();
-  const admins = await sql<{ email: string }[]>`SELECT email FROM users WHERE role = 'admin' AND active = TRUE`;
+  const admins = await sql<{ email: string }[]>`
+    SELECT email FROM users
+    WHERE active = TRUE AND password_hash IS NOT NULL
+      AND (is_owner OR 'articles.publish' = ANY(COALESCE(permissions, CASE WHEN role = 'admin' THEN ARRAY['articles.publish'] ELSE ARRAY[]::text[] END)))
+  `;
   const to = [...new Set([inboxAddress(), ...admins.map((a) => a.email)].filter(Boolean))];
   const { html, text } = renderEmail({
     preheader: `${author.name} a soumis « ${title} »`,
@@ -104,7 +114,9 @@ export async function saveArticle(_prev: FormState, formData: FormData): Promise
   const content = String(formData.get("content") ?? "").slice(0, 60000);
   const coverRaw = field(formData, "cover_url", 600);
   const videoRaw = field(formData, "video_url", 600);
-  const featured = user.role === "admin" && formData.get("featured") === "on";
+  const canPublish = can(user, "articles.publish");
+  const canAll = can(user, "articles.all");
+  const featured = canPublish && formData.get("featured") === "on";
 
   const errors: Record<string, string> = {};
   if (title.length < 5) errors.title = "Le titre doit contenir au moins 5 caractères.";
@@ -126,20 +138,20 @@ export async function saveArticle(_prev: FormState, formData: FormData): Promise
       SELECT id, author_id, status, slug, published_at FROM articles WHERE id = ${id}
     `;
     if (!existing) return { ok: false, message: "Article introuvable." };
-    if (user.role !== "admin") {
-      if (existing.author_id !== user.id) return { ok: false, message: "Vous ne pouvez modifier que vos propres articles." };
-      if (existing.status === "publie") return { ok: false, message: "Article déjà publié : seul un administrateur peut le modifier." };
+    if (existing.author_id !== user.id && !canAll) return { ok: false, message: "Vous ne pouvez modifier que vos propres articles." };
+    if (existing.status === "publie" && !canPublish) {
+      return { ok: false, message: "Article déjà publié : seule une personne autorisée à publier peut le modifier." };
     }
   }
 
   let status: string;
   if (intent === "publish") {
-    if (user.role !== "admin") return { ok: false, message: "Seul un administrateur peut publier." };
+    if (!canPublish) return { ok: false, message: "Vous n'avez pas la permission de publier." };
     status = "publie";
   } else if (intent === "submit") {
-    status = user.role === "admin" && existing?.status === "publie" ? "publie" : "en_attente";
+    status = canPublish && existing?.status === "publie" ? "publie" : "en_attente";
   } else {
-    status = existing?.status === "publie" && user.role === "admin" ? "publie" : "brouillon";
+    status = existing?.status === "publie" && canPublish ? "publie" : "brouillon";
   }
 
   const slug = existing?.slug ?? (await uniqueSlug(title));
@@ -150,7 +162,7 @@ export async function saveArticle(_prev: FormState, formData: FormData): Promise
     await sql`
       UPDATE articles SET title = ${title}, excerpt = ${excerpt}, category = ${category}, content = ${content},
         cover_url = ${coverRaw || null}, video_url = ${videoRaw || null}, youtube_id = ${youtubeId},
-        featured = ${user.role === "admin" ? featured : sql`featured`},
+        featured = ${canPublish ? featured : sql`featured`},
         status = ${status}, published_at = ${publishedAt}, updated_at = NOW(),
         submitted_at = ${status === "en_attente" && existing.status !== "en_attente" ? new Date() : sql`submitted_at`},
         reviewer_id = ${intent === "publish" ? user.id : sql`reviewer_id`},
@@ -185,7 +197,7 @@ export async function saveArticle(_prev: FormState, formData: FormData): Promise
 }
 
 export async function reviewArticle(formData: FormData) {
-  const admin = await requireUser("admin");
+  const admin = await requireUser("articles.publish");
   const sql = await db();
   const id = Number(formData.get("id"));
   const decision = field(formData, "decision", 20);
@@ -243,7 +255,9 @@ export async function deleteArticle(formData: FormData) {
   const id = Number(formData.get("id"));
   const [article] = await sql<{ author_id: number | null; status: string }[]>`SELECT author_id, status FROM articles WHERE id = ${id}`;
   if (!article) redirect("/admin/articles");
-  if (user.role !== "admin" && (article.author_id !== user.id || article.status === "publie")) {
+  const own = article.author_id === user.id;
+  const allowed = (own || can(user, "articles.all")) && (article.status !== "publie" || can(user, "articles.publish"));
+  if (!allowed) {
     redirect(`/admin/articles/${id}`);
   }
   await sql`DELETE FROM articles WHERE id = ${id}`;
@@ -253,65 +267,132 @@ export async function deleteArticle(formData: FormData) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Utilisateurs                                                        */
+/* Équipe : invitations, rôles, permissions                            */
 /* ------------------------------------------------------------------ */
 
-export async function createUser(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireUser("admin");
+function readPermissions(formData: FormData): Permission[] {
+  return formData.getAll("permissions").map(String).filter(isPermission);
+}
+
+async function sendAccessLink(
+  user: { id: number; name: string; email: string; role: string },
+  purpose: "invitation" | "reset",
+  invitedBy?: string
+) {
+  const { token, hours } = await createUserToken(user.id, purpose);
+  const url = `${SITE_URL}/admin/activer?jeton=${encodeURIComponent(token)}`;
+  const invitation = purpose === "invitation";
+  const roleLabel = user.role === "admin" ? "Administrateur" : "Rédacteur";
+  const { html, text } = renderEmail({
+    preheader: invitation ? "Activez votre accès à l'espace rédaction Keckson Media" : "Choisissez un nouveau mot de passe",
+    badge: invitation ? `Invitation · ${roleLabel}` : "Mot de passe",
+    title: invitation ? `Bienvenue ${user.name} !` : "Réinitialisation du mot de passe",
+    intro: invitation
+      ? `${invitedBy ?? "L'équipe Keckson Media"} vous invite à rejoindre l'espace rédaction en tant que ${roleLabel.toLowerCase()}. Cliquez sur le bouton pour choisir votre mot de passe et activer votre compte.`
+      : "Une réinitialisation de votre mot de passe a été demandée. Cliquez sur le bouton pour en choisir un nouveau. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.",
+    icon: invitation ? "article" : "check",
+    sections: [
+      {
+        heading: "Votre accès",
+        rows: [
+          { label: "Identifiant", value: user.email },
+          { label: "Rôle", value: roleLabel },
+          { label: "Lien valable", value: hours >= 48 ? `${Math.round(hours / 24)} jours` : `${hours} heures` },
+        ],
+      },
+    ],
+    cta: { label: invitation ? "Activer mon compte" : "Choisir un nouveau mot de passe", url },
+    note: "Ce lien est personnel et ne fonctionne qu'une seule fois. Ne le transférez à personne.",
+  });
+  const mailed = await sendMail({
+    to: user.email,
+    subject: invitation ? "Votre invitation à l'espace rédaction Keckson Media" : "Keckson Media — nouveau mot de passe",
+    html,
+    text,
+    inline: [...INLINE_BASE, invitation ? "article" : "check"],
+  });
+  return { url, mailed };
+}
+
+export interface InviteState extends FormState {
+  link?: string;
+}
+
+export async function inviteUser(_prev: InviteState, formData: FormData): Promise<InviteState> {
+  const admin = await requireUser("team");
   const sql = await db();
   const name = field(formData, "name", 120);
   const email = field(formData, "email", 200).toLowerCase();
   const role = field(formData, "role") === "admin" ? "admin" : "redacteur";
-  const password = String(formData.get("password") ?? "");
+  const permissions = readPermissions(formData);
   const errors: Record<string, string> = {};
   if (name.length < 2) errors.name = "Nom requis.";
   if (!EMAIL_RE.test(email)) errors.email = "E-mail invalide.";
-  if (password.length < 8) errors.password = "8 caractères minimum.";
   if (Object.keys(errors).length) return { ok: false, message: "Vérifiez les champs.", errors };
   const exists = await sql`SELECT 1 FROM users WHERE email = ${email}`;
   if (exists.length) return { ok: false, message: "Un compte existe déjà avec cet e-mail.", errors: { email: "Déjà utilisé." } };
-  await sql`INSERT INTO users (email, name, role, password_hash) VALUES (${email}, ${name}, ${role}, ${await hashPassword(password)})`;
 
-  const { html, text } = renderEmail({
-    preheader: "Votre accès à l'espace rédaction Keckson Media",
-    badge: role === "admin" ? "Compte administrateur" : "Compte rédacteur",
-    title: `Bienvenue ${name} !`,
-    intro: "Un compte vient d'être créé pour vous sur l'espace rédaction de Keckson Media.",
-    icon: "article",
-    sections: [
-      {
-        heading: "Vos accès",
-        rows: [
-          { label: "Adresse", value: `${SITE_URL}/admin` , href: `${SITE_URL}/admin` },
-          { label: "Identifiant", value: email },
-          { label: "Rôle", value: role === "admin" ? "Administrateur" : "Rédacteur" },
-        ],
-      },
-    ],
-    note: "Votre mot de passe provisoire vous est communiqué par l'administrateur. Changez-le dès votre première connexion (menu « Mon compte »).",
-    cta: { label: "Se connecter", url: `${SITE_URL}/admin/connexion` },
-  });
-  await sendMail({ to: email, subject: "Votre accès à l'espace rédaction Keckson Media", html, text, inline: [...INLINE_BASE, "article"] });
-
+  // Seul le propriétaire peut accorder la gestion de l'équipe à quelqu'un d'autre... ou un membre qui l'a déjà.
+  const [user] = await sql<{ id: number; name: string; email: string; role: string }[]>`
+    INSERT INTO users (email, name, role, password_hash, permissions, invited_by)
+    VALUES (${email}, ${name}, ${role}, NULL, ${permissions}, ${admin.id})
+    RETURNING id, name, email, role
+  `;
+  const { url, mailed } = await sendAccessLink(user, "invitation", admin.name);
   revalidatePath("/admin/utilisateurs");
-  return { ok: true, message: `Compte créé pour ${name}. Un e-mail de bienvenue lui a été envoyé.`, stamp: Date.now() };
+  return {
+    ok: true,
+    stamp: Date.now(),
+    message: mailed
+      ? `Invitation envoyée à ${email}. ${name} choisira son mot de passe en cliquant sur le lien reçu.`
+      : `Compte créé, mais l'e-mail n'a pas pu partir. Envoyez ce lien à ${name} (WhatsApp, SMS…) :`,
+    link: mailed ? undefined : url,
+  };
+}
+
+async function loadTarget(id: number) {
+  const sql = await db();
+  const [target] = await sql<{ id: number; name: string; email: string; role: string; is_owner: boolean; password_hash: string | null }[]>`
+    SELECT id, name, email, role, is_owner, password_hash FROM users WHERE id = ${id}
+  `;
+  return target;
 }
 
 export async function updateUser(formData: FormData) {
-  const admin = await requireUser("admin");
+  const admin = await requireUser("team");
   const sql = await db();
   const id = Number(formData.get("id"));
   const op = field(formData, "op", 20);
-  if (id === admin.id && op !== "password") redirect("/admin/utilisateurs?err=soi");
-  if (op === "toggle") await sql`UPDATE users SET active = NOT active WHERE id = ${id}`;
-  if (op === "role") await sql`UPDATE users SET role = CASE WHEN role = 'admin' THEN 'redacteur' ELSE 'admin' END WHERE id = ${id}`;
-  if (op === "password") {
-    const password = String(formData.get("password") ?? "");
-    if (password.length < 8) redirect("/admin/utilisateurs?err=mdp");
-    await sql`UPDATE users SET password_hash = ${await hashPassword(password)} WHERE id = ${id}`;
+  const target = await loadTarget(id);
+  if (!target) redirect("/admin/utilisateurs");
+  if (target.is_owner && !admin.isOwner) redirect("/admin/utilisateurs?err=proprio");
+  if (id === admin.id && op !== "reset") redirect("/admin/utilisateurs?err=soi");
+
+  let msg = "ok";
+  if (op === "toggle") {
+    await sql`UPDATE users SET active = NOT active WHERE id = ${id}`;
+    await revokeSessions(id);
+  }
+  if (op === "role") {
+    const next = target.role === "admin" ? "redacteur" : "admin";
+    // Changer de rôle applique les permissions par défaut du nouveau rôle.
+    await sql`UPDATE users SET role = ${next}, permissions = ${ROLE_DEFAULTS[next]} WHERE id = ${id}`;
+  }
+  if (op === "permissions") {
+    await sql`UPDATE users SET permissions = ${readPermissions(formData)} WHERE id = ${id}`;
+    msg = "permissions";
+  }
+  if (op === "reset" || op === "resend") {
+    const { mailed } = await sendAccessLink(target, target.password_hash ? "reset" : "invitation", admin.name);
+    msg = mailed ? (target.password_hash ? "reset" : "invite") : "mailko";
+  }
+  if (op === "delete") {
+    if (target.password_hash) redirect("/admin/utilisateurs?err=suppr");
+    await sql`DELETE FROM users WHERE id = ${id}`;
+    msg = "suppr";
   }
   revalidatePath("/admin/utilisateurs");
-  redirect("/admin/utilisateurs?ok=1");
+  redirect(`/admin/utilisateurs?ok=${msg}`);
 }
 
 export async function changeOwnPassword(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -320,14 +401,59 @@ export async function changeOwnPassword(_prev: FormState, formData: FormData): P
   const current = String(formData.get("current") ?? "");
   const next = String(formData.get("next") ?? "");
   const confirm = String(formData.get("confirm") ?? "");
-  const [row] = await sql<{ password_hash: string }[]>`SELECT password_hash FROM users WHERE id = ${user.id}`;
+  const [row] = await sql<{ password_hash: string | null }[]>`SELECT password_hash FROM users WHERE id = ${user.id}`;
   if (!row || !(await verifyPassword(current, row.password_hash))) {
     return { ok: false, message: "Mot de passe actuel incorrect.", errors: { current: "Incorrect." } };
   }
-  if (next.length < 8) return { ok: false, message: "8 caractères minimum.", errors: { next: "Trop court." } };
+  const problem = passwordProblem(next);
+  if (problem) return { ok: false, message: problem, errors: { next: problem } };
   if (next !== confirm) return { ok: false, message: "Les deux mots de passe diffèrent.", errors: { confirm: "Différent." } };
-  await sql`UPDATE users SET password_hash = ${await hashPassword(next)} WHERE id = ${user.id}`;
-  return { ok: true, message: "Mot de passe modifié.", stamp: Date.now() };
+  await sql`UPDATE users SET password_hash = ${await hashPassword(next)}, session_version = session_version + 1 WHERE id = ${user.id}`;
+  // Les autres appareils sont déconnectés ; on garde celui-ci connecté.
+  await startSession(user.id);
+  return { ok: true, message: "Mot de passe modifié. Vos autres appareils ont été déconnectés.", stamp: Date.now() };
+}
+
+export async function logoutEverywhere() {
+  const user = await requireUser();
+  await revokeSessions(user.id);
+  await clearSessionCookie();
+  redirect("/admin/connexion?deconnecte=1");
+}
+
+/* ------------------------------------------------------------------ */
+/* Activation de compte et mot de passe oublié (sans connexion)        */
+/* ------------------------------------------------------------------ */
+
+export async function activateAccount(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (await rateLimited("activate", 10, 15 * 60_000)) return { ok: false, message: "Trop de tentatives. Patientez 15 minutes." };
+  const token = String(formData.get("jeton") ?? "");
+  const password = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+  const problem = passwordProblem(password);
+  if (problem) return { ok: false, message: problem, errors: { password: problem } };
+  if (password !== confirm) return { ok: false, message: "Les deux mots de passe diffèrent.", errors: { confirm: "Différent." } };
+  const userId = await consumeTokenAndSetPassword(token, password);
+  if (!userId) return { ok: false, message: "Ce lien a expiré ou a déjà été utilisé. Demandez-en un nouveau." };
+  await startSession(userId);
+  redirect("/admin?bienvenue=1");
+}
+
+export async function requestPasswordReset(_prev: FormState, formData: FormData): Promise<FormState> {
+  const generic: FormState = {
+    ok: true,
+    stamp: Date.now(),
+    message: "Si un compte actif correspond à cette adresse, un e-mail avec un lien vient d'être envoyé (valable 2 heures).",
+  };
+  if (await rateLimited("reset", 5, 15 * 60_000)) return generic;
+  const email = field(formData, "email", 200).toLowerCase();
+  if (!EMAIL_RE.test(email)) return { ok: false, message: "Adresse e-mail invalide." };
+  const sql = await db();
+  const [user] = await sql<{ id: number; name: string; email: string; role: string; password_hash: string | null }[]>`
+    SELECT id, name, email, role, password_hash FROM users WHERE email = ${email} AND active = TRUE LIMIT 1
+  `;
+  if (user) await sendAccessLink(user, user.password_hash ? "reset" : "invitation");
+  return generic;
 }
 
 /* ------------------------------------------------------------------ */
@@ -335,7 +461,7 @@ export async function changeOwnPassword(_prev: FormState, formData: FormData): P
 /* ------------------------------------------------------------------ */
 
 export async function savePartner(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireUser("admin");
+  await requireUser("partners");
   const sql = await db();
   const name = field(formData, "name", 120);
   const website = normalizeUrl(field(formData, "website", 300));
@@ -360,7 +486,7 @@ export async function savePartner(_prev: FormState, formData: FormData): Promise
 }
 
 export async function updatePartner(formData: FormData) {
-  await requireUser("admin");
+  await requireUser("partners");
   const sql = await db();
   const id = Number(formData.get("id"));
   const op = field(formData, "op", 20);
@@ -381,7 +507,7 @@ export async function updatePartner(formData: FormData) {
 /* ------------------------------------------------------------------ */
 
 export async function updateTalent(formData: FormData) {
-  await requireUser("admin");
+  await requireUser("talents");
   const sql = await db();
   const id = Number(formData.get("id"));
   const op = field(formData, "op", 20);
@@ -395,7 +521,7 @@ export async function updateTalent(formData: FormData) {
 }
 
 export async function deleteMessage(formData: FormData) {
-  await requireUser("admin");
+  await requireUser("messages");
   const sql = await db();
   await sql`DELETE FROM contact_messages WHERE id = ${Number(formData.get("id"))}`;
   revalidatePath("/admin/messages");

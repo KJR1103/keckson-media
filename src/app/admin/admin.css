@@ -37,6 +37,7 @@
 .avatar.big { width: 64px; height: 64px; font-size: 1.8rem; }
 .role { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 4px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
 .role.admin { background: color-mix(in srgb, #f2b134 22%, transparent); color: #f2b134; }
+.role.owner { background: color-mix(in srgb, var(--live) 22%, transparent); color: #ff7aa2; }
 .role.redacteur { background: color-mix(in srgb, var(--tu) 20%, transparent); color: var(--tu); }
 .newBtn { width: 100%; }
 .admNav { display: grid; gap: 0.2rem; }
@@ -207,3 +208,35 @@
   .statGrid { grid-template-columns: 1fr 1fr; }
   .kv { grid-template-columns: 1fr; }
 }
+
+/* ---------- Équipe : invitations et permissions ---------- */
+.permGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.6rem; margin: 0; padding: 0; border: 0; }
+.permGrid legend { margin-bottom: 0.5rem; color: var(--gr); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.permItem { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 0.9rem; border: 1px solid var(--ln); border-radius: 0.7rem; background: var(--bg); cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+.permItem:has(input:checked) { border-color: color-mix(in srgb, var(--tu) 60%, transparent); background: color-mix(in srgb, var(--tu) 8%, var(--bg)); }
+.permGrid .permItem { display: flex; margin: 0; text-transform: none; letter-spacing: normal; font-weight: 400; }
+.permGrid .permItem input { flex: none; width: 1.05rem; height: 1.05rem; min-height: 0; margin: 0.15rem 0 0; padding: 0; border: 0; box-shadow: none; accent-color: var(--tu); }
+.permItem span { display: grid; gap: 0.15rem; }
+.permItem b { color: var(--tx); font-size: 0.9rem; }
+.permItem small { color: var(--gr); font-size: 0.78rem; line-height: 1.4; }
+.copyLink { display: flex; gap: 0.5rem; }
+.copyLink input { flex: 1; min-width: 0; font-family: ui-monospace, monospace; font-size: 0.8rem; }
+.teamList { display: grid; gap: 1rem; }
+.member { display: grid; gap: 0.9rem; }
+.member.off { opacity: 0.6; }
+.memberHead { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; }
+.memberId { display: grid; flex: 1; min-width: 180px; }
+.memberId small { color: var(--gr); }
+.memberTags { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.memberMeta { display: flex; flex-wrap: wrap; gap: 0.5rem 1.6rem; margin: 0; }
+.memberMeta dt { color: var(--gr); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.memberMeta dd { margin: 0; font-size: 0.9rem; }
+.permRead { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.permRead li { padding: 0.3rem 0.6rem; border-radius: 0.5rem; font-size: 0.8rem; }
+.permRead .ok { background: rgba(24, 189, 165, 0.1); color: var(--tu); }
+.permRead .ko { background: color-mix(in srgb, var(--gr) 8%, transparent); color: var(--gr); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--gr) 40%, transparent); }
+.permEdit summary { width: fit-content; color: var(--tu); font-weight: 700; cursor: pointer; }
+.permEdit form { display: grid; gap: 0.8rem; margin-top: 0.8rem; justify-items: start; }
+.permEdit .permGrid { width: 100%; }
+.loginForm .forgot { justify-self: end; color: var(--gr); font-size: 0.85rem; }
+.loginForm .forgot:hover { color: var(--tu); }

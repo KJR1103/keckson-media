@@ -15,7 +15,7 @@ interface PartnerRequest {
 }
 
 export default async function PartnersAdmin() {
-  await requireUser("admin");
+  await requireUser("partners");
   const sql = await db();
   const [partners, requests] = await Promise.all([
     sql<Partner[]>`SELECT * FROM partners ORDER BY sort_order, name`,

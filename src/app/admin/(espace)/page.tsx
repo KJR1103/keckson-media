@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/server/auth";
+import { can, requireUser } from "@/lib/server/auth";
 import { db } from "@/lib/server/db";
 import { isMailConfigured } from "@/lib/server/mailer";
 import { isBlobConfigured, isStorageAvailable } from "@/lib/server/storage";
@@ -9,12 +9,13 @@ import { StatusPill } from "@/components/admin/StatusPill";
 
 export const metadata = { title: "Tableau de bord" };
 
-export default async function Dashboard({ searchParams }: { searchParams: Promise<{ refus?: string }> }) {
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ refus?: string; bienvenue?: string }> }) {
   const user = await requireUser();
-  const { refus } = await searchParams;
+  const { refus, bienvenue } = await searchParams;
   const sql = await db();
-  const isAdmin = user.role === "admin";
-  const mine = isAdmin ? sql`` : sql`WHERE author_id = ${user.id}`;
+  const seeAll = can(user, "articles.all");
+  const isAdmin = can(user, "articles.publish");
+  const mine = seeAll ? sql`` : sql`WHERE author_id = ${user.id}`;
 
   const [stats] = await sql<{ publie: number; en_attente: number; brouillon: number; refuse: number }[]>`
     SELECT
@@ -27,10 +28,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const queue = await sql<{ id: number; title: string; category: string; status: string; author_name: string | null; updated_at: Date }[]>`
     SELECT a.id, a.title, a.category, a.status, u.name AS author_name, a.updated_at
     FROM articles a LEFT JOIN users u ON u.id = a.author_id
-    ${isAdmin ? sql`WHERE a.status = 'en_attente'` : sql`WHERE a.author_id = ${user.id}`}
+    ${isAdmin ? sql`WHERE a.status = 'en_attente' ${seeAll ? sql`` : sql`AND a.author_id = ${user.id}`}` : sql`WHERE a.author_id = ${user.id}`}
     ORDER BY a.updated_at DESC LIMIT 8
   `;
-  const extra = isAdmin
+  const extra = user.permissions.some((p) => p !== "articles.publish" && p !== "articles.all")
     ? (
         await sql<{ talents: number; requests: number; messages: number; team: number }[]>`
           SELECT (SELECT COUNT(*) FROM talents WHERE status = 'nouveau')::int AS talents,
@@ -40,7 +41,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       )[0]
     : null;
 
-  const checks = isAdmin
+  const checks = can(user, "team")
     ? [
         { ok: true, label: "Base de données reliée" },
         { ok: isMailConfigured(), label: "Envoi des e-mails (formulaires → votre boîte)" },
@@ -58,7 +59,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </div>
         <Link className="btn" href="/admin/articles/nouveau">+ Rédiger un article</Link>
       </header>
-      {refus && <div className="formMsg ko">Cette section est réservée aux administrateurs.</div>}
+      {refus && <div className="formMsg ko">Vous n&apos;avez pas la permission d&apos;accéder à cette section. Demandez-la à un administrateur.</div>}
+      {bienvenue && <div className="formMsg ok">Votre compte est activé. Bienvenue dans l&apos;espace rédaction !</div>}
 
       <div className="statGrid">
         <Link href="/admin/articles?statut=publie" className="stat" style={{ "--c": "#18bda5" } as React.CSSProperties}><b>{stats.publie}</b><span>Publiés</span></Link>
@@ -91,10 +93,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
       {extra && (
         <div className="statGrid small">
-          <Link href="/admin/talents" className="stat"><b>{extra.talents}</b><span>Nouvelles candidatures talents</span></Link>
-          <Link href="/admin/partenaires" className="stat"><b>{extra.requests}</b><span>Demandes de partenariat</span></Link>
-          <Link href="/admin/messages" className="stat"><b>{extra.messages}</b><span>Messages (7 jours)</span></Link>
-          <Link href="/admin/utilisateurs" className="stat"><b>{extra.team}</b><span>Membres de l&apos;équipe</span></Link>
+          {can(user, "talents") && <Link href="/admin/talents" className="stat"><b>{extra.talents}</b><span>Nouvelles candidatures talents</span></Link>}
+          {can(user, "partners") && <Link href="/admin/partenaires" className="stat"><b>{extra.requests}</b><span>Demandes de partenariat</span></Link>}
+          {can(user, "messages") && <Link href="/admin/messages" className="stat"><b>{extra.messages}</b><span>Messages (7 jours)</span></Link>}
+          {can(user, "team") && <Link href="/admin/utilisateurs" className="stat"><b>{extra.team}</b><span>Membres de l&apos;équipe</span></Link>}
         </div>
       )}
 

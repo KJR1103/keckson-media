@@ -1,7 +1,16 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { changeOwnPassword, createUser, login, savePartner } from "@/app/admin/actions";
+import { useEffect, useRef, useState } from "react";
+import {
+  activateAccount,
+  changeOwnPassword,
+  inviteUser,
+  login,
+  requestPasswordReset,
+  savePartner,
+  type InviteState,
+} from "@/app/admin/actions";
+import { PERMISSIONS, ROLE_DEFAULTS, type Permission, type Role } from "@/lib/permissions";
 import { Field, FormMessage, SubmitButton, useServerForm } from "@/components/forms/FormBits";
 
 export function LoginForm() {
@@ -14,6 +23,7 @@ export function LoginForm() {
       <input id="password" name="password" type="password" autoComplete="current-password" required />
       <FormMessage state={state} />
       <SubmitButton pending={pending} label="Se connecter" pendingLabel="Connexion…" />
+      <a className="forgot" href="/admin/mot-de-passe-oublie">Mot de passe oublié ?</a>
     </form>
   );
 }
@@ -26,25 +36,79 @@ function useResetOnSuccess(ok: boolean, stamp?: number) {
   return ref;
 }
 
-export function CreateUserForm() {
-  const { state, onSubmit, pending } = useServerForm(createUser);
-  const ref = useResetOnSuccess(state.ok, state.stamp);
+export function PermissionChecks({ selected, disabled }: { selected: Permission[]; disabled?: boolean }) {
+  return (
+    <fieldset className="permGrid" disabled={disabled}>
+      <legend>Permissions</legend>
+      {PERMISSIONS.map((p) => (
+        <label key={p.key} className="permItem">
+          <input type="checkbox" name="permissions" value={p.key} defaultChecked={selected.includes(p.key)} />
+          <span><b>{p.label}</b><small>{p.hint}</small></span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+export function InviteUserForm() {
+  const { state, onSubmit, pending } = useServerForm<InviteState>(inviteUser);
+  const ref = useResetOnSuccess(state.ok && !state.link, state.stamp);
+  const [role, setRole] = useState<Role>("redacteur");
   const e = state.errors ?? {};
   return (
     <form ref={ref} onSubmit={onSubmit} className="fm" noValidate>
       <Field name="name" label="Nom complet" error={e.name}><input id="name" name="name" required /></Field>
-      <Field name="email" label="E-mail" error={e.email}><input id="email" name="email" type="email" required /></Field>
-      <Field name="password" label="Mot de passe provisoire" error={e.password} hint="8 caractères minimum, à transmettre à la personne.">
-        <input id="password" name="password" type="text" autoComplete="new-password" required />
+      <Field name="email" label="E-mail de la personne" error={e.email} hint="Elle recevra un lien pour choisir elle-même son mot de passe.">
+        <input id="email" name="email" type="email" required />
       </Field>
-      <Field name="role" label="Rôle">
-        <select id="role" name="role" defaultValue="redacteur">
+      <Field name="role" label="Rôle" full>
+        <select id="role" name="role" value={role} onChange={(ev) => setRole(ev.target.value as Role)}>
           <option value="redacteur">Rédacteur — écrit et soumet des articles</option>
           <option value="admin">Administrateur — valide, publie et gère le site</option>
         </select>
       </Field>
+      <div className="full">
+        {/* key : les cases reprennent les valeurs par défaut du rôle choisi */}
+        <PermissionChecks key={role} selected={ROLE_DEFAULTS[role]} />
+      </div>
       <FormMessage state={state} />
-      <div className="full"><SubmitButton pending={pending} label="Créer le compte" pendingLabel="Création…" /></div>
+      {state.link && (
+        <div className="full copyLink">
+          <input readOnly value={state.link} aria-label="Lien d'activation" onFocus={(ev) => ev.currentTarget.select()} />
+          <button type="button" className="btn ghost" onClick={() => navigator.clipboard?.writeText(state.link ?? "")}>Copier</button>
+        </div>
+      )}
+      <div className="full"><SubmitButton pending={pending} label="Envoyer l'invitation" pendingLabel="Envoi…" /></div>
+    </form>
+  );
+}
+
+export function ActivateForm({ token, email, reset }: { token: string; email: string; reset: boolean }) {
+  const { state, onSubmit, pending } = useServerForm(activateAccount);
+  const e = state.errors ?? {};
+  return (
+    <form onSubmit={onSubmit} className="loginForm" noValidate>
+      <input type="hidden" name="jeton" value={token} />
+      <input type="email" name="username" value={email} autoComplete="username" readOnly hidden />
+      <label htmlFor="password">{reset ? "Nouveau mot de passe" : "Choisissez votre mot de passe"}</label>
+      <input id="password" name="password" type="password" autoComplete="new-password" required autoFocus aria-invalid={e.password ? true : undefined} />
+      <small className="mutedText">8 caractères minimum, avec au moins une lettre et un chiffre.</small>
+      <label htmlFor="confirm">Confirmez le mot de passe</label>
+      <input id="confirm" name="confirm" type="password" autoComplete="new-password" required aria-invalid={e.confirm ? true : undefined} />
+      <FormMessage state={state} />
+      <SubmitButton pending={pending} label={reset ? "Enregistrer et me connecter" : "Activer mon compte"} pendingLabel="Activation…" />
+    </form>
+  );
+}
+
+export function ForgotForm() {
+  const { state, onSubmit, pending } = useServerForm(requestPasswordReset);
+  return (
+    <form onSubmit={onSubmit} className="loginForm" noValidate>
+      <label htmlFor="email">Votre e-mail</label>
+      <input id="email" name="email" type="email" autoComplete="username" required autoFocus />
+      <FormMessage state={state} />
+      {!state.ok && <SubmitButton pending={pending} label="Recevoir un lien" pendingLabel="Envoi…" />}
     </form>
   );
 }

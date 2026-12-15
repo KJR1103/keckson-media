@@ -1,5 +1,5 @@
 import ArticleEditor from "@/components/admin/ArticleEditor";
-import { requireUser } from "@/lib/server/auth";
+import { can, requireUser } from "@/lib/server/auth";
 import { isBlobConfigured, isStorageAvailable } from "@/lib/server/storage";
 import { getChannelVideos } from "@/lib/youtube";
 
@@ -17,7 +17,7 @@ export default async function NewArticle() {
         </div>
       </header>
       <ArticleEditor
-        role={user.role}
+        role={can(user, "articles.publish") ? "admin" : "redacteur"}
         channelVideos={videos.slice(0, 50).map((v) => ({ id: v.id, title: v.title }))}
         blobEnabled={isBlobConfigured()}
         storageAvailable={isStorageAvailable()}
