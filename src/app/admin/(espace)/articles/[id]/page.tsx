@@ -72,6 +72,14 @@ export default async function EditArticle({ params, searchParams }: { params: Pr
   const changed = rev ? (Object.keys(FIELD_LABELS) as (keyof Revision)[]).filter((k) => (rev[k] ?? "") !== (article[k] ?? "")) : [];
   const readOnly = false;
   const videos = (await getChannelVideos()) ?? [];
+  const advanced = canPublish && can(user, "articles.all")
+    ? {
+        authors: await sql<{ id: number; name: string }[]>`SELECT id, name FROM users WHERE active OR id = ${article.author_id} ORDER BY name`,
+        slug: article.slug,
+        authorId: article.author_id,
+        publishedAt: article.published_at ? article.published_at.toISOString().slice(0, 16) : "",
+      }
+    : undefined;
   const canDelete = (canPublish && (article.author_id === user.id || can(user, "articles.all"))) || (article.author_id === user.id && article.status !== "publie");
 
   return (
@@ -162,6 +170,7 @@ export default async function EditArticle({ params, searchParams }: { params: Pr
         storageHelp={storageProblem()}
         storageAvailable={isStorageAvailable()}
         readOnly={readOnly}
+        advanced={advanced}
       />
 
       <div className="dangerZone">

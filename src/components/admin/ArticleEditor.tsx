@@ -29,6 +29,15 @@ interface Props {
   storageAvailable: boolean;
   storageHelp?: string | null;
   readOnly?: boolean;
+  /** Réglages réservés aux administrateurs (auteur, date, adresse). */
+  advanced?: AdvancedSettings;
+}
+
+export interface AdvancedSettings {
+  authors: { id: number; name: string }[];
+  slug: string;
+  authorId: number | null;
+  publishedAt: string; // « AAAA-MM-JJTHH:MM » (heure de Conakry, UTC+0)
 }
 
 const IMAGE_ACCEPT = "image/jpeg,image/png,image/webp,image/gif,image/avif";
@@ -44,7 +53,7 @@ Développez votre sujet. Utilisez **le gras** pour les mots importants.
 > Une citation forte de la personne interviewée.
 `;
 
-export default function ArticleEditor({ article, role, channelVideos, blobEnabled, storageAvailable, storageHelp, readOnly }: Props) {
+export default function ArticleEditor({ article, role, channelVideos, blobEnabled, storageAvailable, storageHelp, readOnly, advanced }: Props) {
   const { state, onSubmit, pending } = useServerForm(saveArticle);
   const e = state.errors ?? {};
   const [title, setTitle] = useState(article?.title ?? "");
@@ -315,6 +324,36 @@ export default function ArticleEditor({ article, role, channelVideos, blobEnable
             </label>
           )}
         </div>
+
+        {advanced && !readOnly && (
+          <div className="panel">
+            <h3>Réglages avancés</h3>
+            <input type="hidden" name="advanced" value="1" />
+            <label className="miniLabel" htmlFor="author_id">Auteur affiché</label>
+            <select id="author_id" name="author_id" className="smallInput" defaultValue={advanced.authorId ?? ""}>
+              {advanced.authorId === null && <option value="">— Rédaction —</option>}
+              {advanced.authors.map((a) => (
+                <option key={a.id} value={a.id}>{a.name}</option>
+              ))}
+            </select>
+            {e.author_id && <small className="err">{e.author_id}</small>}
+
+            <label className="miniLabel" htmlFor="published_at">Date de publication</label>
+            <input id="published_at" name="published_at" type="datetime-local" className="smallInput" defaultValue={advanced.publishedAt} />
+            <small className="hint">Heure de Conakry. Vide = maintenant, à la publication.</small>
+            {e.published_at && <small className="err">{e.published_at}</small>}
+
+            <label className="miniLabel" htmlFor="slug">Adresse de l&apos;article</label>
+            <div className="slugField">
+              <span>/articles/</span>
+              <input id="slug" name="slug" defaultValue={advanced.slug} placeholder="creee-a-partir-du-titre" />
+            </div>
+            <small className="hint">
+              {advanced.slug ? "Si vous la changez, l'ancienne adresse redirige automatiquement vers la nouvelle." : "Vide = créée à partir du titre."}
+            </small>
+            {e.slug && <small className="err">{e.slug}</small>}
+          </div>
+        )}
 
         <div className="panel">
           <h3>Image de couverture</h3>

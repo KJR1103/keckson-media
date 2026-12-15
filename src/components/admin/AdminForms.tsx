@@ -15,12 +15,19 @@ import { Field, FormMessage, SubmitButton, useServerForm } from "@/components/fo
 
 export function LoginForm() {
   const { state, onSubmit, pending } = useServerForm(login);
+  const [show, setShow] = useState(false);
+  const [caps, setCaps] = useState(false);
+  const capsCheck = (ev: React.KeyboardEvent<HTMLInputElement>) => setCaps(ev.getModifierState?.("CapsLock") ?? false);
   return (
     <form onSubmit={onSubmit} className="loginForm" noValidate>
       <label htmlFor="email">E-mail</label>
-      <input id="email" name="email" type="email" autoComplete="username" required autoFocus />
+      <input id="email" name="email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required autoFocus />
       <label htmlFor="password">Mot de passe</label>
-      <input id="password" name="password" type="password" autoComplete="current-password" required />
+      <div className="pwField">
+        <input id="password" name="password" type={show ? "text" : "password"} autoComplete="current-password" autoCapitalize="none" spellCheck={false} required onKeyDown={capsCheck} onKeyUp={capsCheck} />
+        <button type="button" className="pwToggle" onClick={() => setShow((v) => !v)} aria-pressed={show}>{show ? "Masquer" : "Afficher"}</button>
+      </div>
+      {caps && <small className="capsWarn" role="status">⚠ Verrouillage majuscules (Verr. Maj) activé</small>}
       <FormMessage state={state} />
       <SubmitButton pending={pending} label="Se connecter" pendingLabel="Connexion…" />
       <a className="forgot" href="/admin/mot-de-passe-oublie">Mot de passe oublié ?</a>

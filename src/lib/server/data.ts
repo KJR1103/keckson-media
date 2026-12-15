@@ -81,6 +81,16 @@ export async function getPublishedArticleBySlug(slug: string) {
   });
 }
 
+/** Nouvelle adresse d'un article publié dont l'URL a changé, ou null. */
+export async function getRenamedArticleSlug(oldSlug: string) {
+  return safeQuery<string | null>(null, async (sql) => {
+    const [row] = await sql<{ slug: string }[]>`
+      SELECT slug FROM articles WHERE ${oldSlug} = ANY(old_slugs) AND status = 'publie' LIMIT 1
+    `;
+    return row?.slug ?? null;
+  });
+}
+
 export async function getArticleCountsByCategory() {
   return safeQuery<Record<string, number>>({}, async (sql) => {
     const rows = await sql<{ category: string; n: number }[]>`

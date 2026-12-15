@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/server/db";
 import {
-  authenticate,
   can,
+  checkLogin,
   clearSessionCookie,
   consumeTokenAndSetPassword,
   createUserToken,
@@ -42,14 +42,37 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   const email = field(formData, "email", 200);
   const password = String(formData.get("password") ?? "");
   if (!email || !password) return { ok: false, message: "Saisissez votre e-mail et votre mot de passe." };
-  let user: SessionUser | null = null;
+  let result: Awaited<ReturnType<typeof checkLogin>>;
   try {
-    user = await authenticate(email, password);
+    result = await checkLogin(email, password);
   } catch (error) {
     console.error("[auth]", error);
     return { ok: false, message: "Base de données indisponible. Vérifiez la configuration (DATABASE_URL)." };
   }
-  if (!user) return { ok: false, message: "Identifiants incorrects." };
+  if (!("user" in result)) {
+    console.warn(`[connexion] échec (${result.failure}) pour un compte @${email.split("@")[1] ?? "?"}`);
+    if (result.failure === "inactive") {
+      return { ok: false, message: "Ce compte est désactivé. Demandez à un administrateur de le réactiver." };
+    }
+    if (result.failure === "not_activated" && result.userId) {
+      // Compte invité qui n'a jamais choisi son mot de passe : on renvoie le lien d'activation.
+      const { mailed } = await sendAccessLink(
+        { id: result.userId, name: result.name ?? "", email: email.trim().toLowerCase(), role: result.role ?? "redacteur" },
+        "invitation"
+      );
+      return {
+        ok: false,
+        message: mailed
+          ? "Ce compte n'est pas encore activé : aucun mot de passe n'a été choisi. Un nouveau lien d'activation vient d'être envoyé à votre e-mail (pensez aux spams)."
+          : "Ce compte n'est pas encore activé : aucun mot de passe n'a été choisi. Demandez à un administrateur de vous renvoyer l'invitation.",
+      };
+    }
+    return {
+      ok: false,
+      message: "E-mail ou mot de passe incorrect. Vérifiez le verrouillage majuscules et le mot de passe enregistré par votre navigateur, ou cliquez sur « Mot de passe oublié ? ».",
+    };
+  }
+  const user = result.user;
   await startSession(user.id);
   redirect("/admin");
 }
@@ -134,6 +157,33 @@ export async function saveArticle(_prev: FormState, formData: FormData): Promise
 
   const youtubeId = videoRaw ? youtubeIdFromUrl(videoRaw) : null;
 
+  // Réglages avancés (auteur, date de publication, adresse) : réservés à qui publie et gère tous les articles.
+  const advanced = canPublish && canAll && formData.get("advanced") === "1";
+  let customSlug: string | null = null;
+  let customAuthor: number | null = null;
+  let customDate: Date | null = null;
+  if (advanced) {
+    const slugInput = field(formData, "slug", 120);
+    if (slugInput) {
+      customSlug = slugify(slugInput);
+      const taken = await sql`SELECT 1 FROM articles WHERE slug = ${customSlug} ${id ? sql`AND id <> ${id}` : sql``} LIMIT 1`;
+      if (taken.length) return { ok: false, message: "Cette adresse est déjà utilisée par un autre article.", errors: { slug: "Adresse déjà utilisée." } };
+    }
+    const authorInput = Number(formData.get("author_id")) || 0;
+    if (authorInput) {
+      const [author] = await sql`SELECT 1 FROM users WHERE id = ${authorInput} LIMIT 1`;
+      if (!author) return { ok: false, message: "Auteur introuvable.", errors: { author_id: "Auteur introuvable." } };
+      customAuthor = authorInput;
+    }
+    const dateInput = field(formData, "published_at", 30);
+    if (dateInput) {
+      // Saisie « AAAA-MM-JJTHH:MM » à l'heure de Conakry (UTC+0).
+      const parsed = new Date(`${dateInput.length === 16 ? `${dateInput}:00` : dateInput}Z`);
+      if (Number.isNaN(parsed.getTime())) return { ok: false, message: "Date de publication invalide.", errors: { published_at: "Date invalide." } };
+      customDate = parsed;
+    }
+  }
+
   let existing: { id: number; author_id: number | null; status: string; slug: string; published_at: Date | null } | undefined;
   if (id) {
     [existing] = await sql<{ id: number; author_id: number | null; status: string; slug: string; published_at: Date | null }[]>`
@@ -176,8 +226,9 @@ export async function saveArticle(_prev: FormState, formData: FormData): Promise
     status = existing?.status === "publie" && canPublish ? "publie" : "brouillon";
   }
 
-  const slug = existing?.slug ?? (await uniqueSlug(title));
-  const publishedAt = status === "publie" ? existing?.published_at ?? new Date() : null;
+  const slug = customSlug ?? existing?.slug ?? (await uniqueSlug(title));
+  const publishedAt = status === "publie" ? customDate ?? existing?.published_at ?? new Date() : null;
+  const slugChanged = Boolean(existing && customSlug && customSlug !== existing.slug);
 
   let articleId = id;
   if (existing) {
@@ -190,7 +241,10 @@ export async function saveArticle(_prev: FormState, formData: FormData): Promise
         reviewer_id = ${intent === "publish" ? user.id : sql`reviewer_id`},
         review_note = ${status === "en_attente" || status === "publie" ? null : sql`review_note`},
         revision = ${status === "publie" ? null : sql`revision`},
-        revision_status = ${status === "publie" ? null : sql`revision_status`}
+        revision_status = ${status === "publie" ? null : sql`revision_status`},
+        slug = ${slug},
+        old_slugs = ${slugChanged ? sql`array_append(array_remove(old_slugs, ${slug}), ${existing!.slug})` : sql`old_slugs`},
+        author_id = ${customAuthor ?? sql`author_id`}
       WHERE id = ${id}
     `;
   } else {
@@ -198,7 +252,7 @@ export async function saveArticle(_prev: FormState, formData: FormData): Promise
       INSERT INTO articles (slug, title, excerpt, content, category, cover_url, video_url, youtube_id, status, featured,
         author_id, reviewer_id, submitted_at, published_at)
       VALUES (${slug}, ${title}, ${excerpt}, ${content}, ${category}, ${coverRaw || null}, ${videoRaw || null}, ${youtubeId},
-        ${status}, ${featured}, ${user.id}, ${intent === "publish" ? user.id : null},
+        ${status}, ${featured}, ${customAuthor ?? user.id}, ${intent === "publish" ? user.id : null},
         ${status === "en_attente" ? new Date() : null}, ${publishedAt})
       RETURNING id
     `;
@@ -208,7 +262,11 @@ export async function saveArticle(_prev: FormState, formData: FormData): Promise
   if (status === "en_attente" && existing?.status !== "en_attente") {
     await notifyReviewers(articleId, title, user, category);
   }
-  if (status === "publie") refreshPublic();
+  if (slugChanged) {
+    // L'ancienne adresse ne doit plus être revendiquée par un autre article.
+    await sql`UPDATE articles SET old_slugs = array_remove(old_slugs, ${slug}) WHERE id <> ${articleId}`;
+  }
+  if (status === "publie" || existing?.status === "publie") refreshPublic();
   revalidatePath("/admin", "layout");
 
   const messages: Record<string, string> = {

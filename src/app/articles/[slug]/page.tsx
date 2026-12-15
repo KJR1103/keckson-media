@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Breadcrumbs from "@/components/Breadcrumbs";
@@ -7,7 +7,7 @@ import ArticleBody from "@/components/ArticleBody";
 import ArticleCard, { articleImage } from "@/components/ArticleCard";
 import LiteVideo from "@/components/LiteVideo";
 import ShareButtons from "@/components/ShareButtons";
-import { getPublishedArticleBySlug, getPublishedArticles } from "@/lib/server/data";
+import { getPublishedArticleBySlug, getPublishedArticles, getRenamedArticleSlug } from "@/lib/server/data";
 import { getCategory } from "@/lib/categories";
 import { plainText, readingTime } from "@/lib/content";
 import { formatDateFr } from "@/lib/dates";
@@ -50,7 +50,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const article = await getPublishedArticleBySlug(slug);
-  if (!article) notFound();
+  if (!article) {
+    // Adresse modifiée par un administrateur : les anciens liens partagés restent valables.
+    const renamed = await getRenamedArticleSlug(decodeURIComponent(slug));
+    if (renamed) permanentRedirect(`/articles/${renamed}`);
+    notFound();
+  }
   const category = getCategory(article.category);
   const related = (await getPublishedArticles({ category: article.category, limit: 4 })).filter((a) => a.id !== article.id).slice(0, 3);
   const url = absoluteUrl(`/articles/${article.slug}`);

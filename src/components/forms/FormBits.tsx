@@ -9,7 +9,23 @@ import { INITIAL_FORM_STATE, type FormState } from "@/lib/form-state";
  * (la saisie est conservée en cas d'erreur de validation).
  */
 export function useServerForm<S extends FormState = FormState>(action: (prev: Awaited<S>, data: FormData) => Promise<S>) {
-  const [state, dispatch, pending] = useActionState<S, FormData>(action, INITIAL_FORM_STATE as Awaited<S>);
+  const safeAction = async (prev: Awaited<S>, data: FormData): Promise<S> => {
+    try {
+      return await action(prev, data);
+    } catch (error) {
+      // Les redirections (connexion réussie, etc.) doivent continuer leur chemin.
+      const digest = (error as { digest?: unknown })?.digest;
+      if (typeof digest === "string" && (digest.startsWith("NEXT_REDIRECT") || digest.startsWith("NEXT_HTTP_ERROR"))) throw error;
+      console.error("[formulaire]", error);
+      // Cas typique : page ouverte avant une mise à jour du site → l'action n'existe plus. On recharge.
+      if (typeof window !== "undefined") setTimeout(() => window.location.reload(), 2500);
+      return {
+        ok: false,
+        message: "La page n'était plus à jour (le site vient d'être mis à jour) ou la connexion a été coupée. Rechargement… puis réessayez.",
+      } as S;
+    }
+  };
+  const [state, dispatch, pending] = useActionState<S, FormData>(safeAction, INITIAL_FORM_STATE as Awaited<S>);
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
