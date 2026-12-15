@@ -217,7 +217,8 @@ export async function saveArticle(_prev: FormState, formData: FormData): Promise
     brouillon: "Brouillon enregistré.",
   };
   if (!id) redirect(`/admin/articles/${articleId}?ok=${status}`);
-  return { ok: true, message: messages[status] ?? "Enregistré.", stamp: Date.now() };
+  const message = status === "publie" && existing?.status === "publie" ? "Article mis à jour en ligne ✅" : messages[status] ?? "Enregistré.";
+  return { ok: true, message, stamp: Date.now() };
 }
 
 export async function reviewArticle(formData: FormData) {
