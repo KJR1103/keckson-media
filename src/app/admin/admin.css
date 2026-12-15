@@ -296,3 +296,40 @@
   .pdHead h2 { font-size: 0.95rem; }
   .pdHead .mutedText { white-space: nowrap; font-size: 0.8rem; }
 }
+
+/* ---------- Éditeur visuel ---------- */
+.vbHelp { margin: 0; padding: 0.7rem 1rem; border-bottom: 1px solid var(--ln); color: var(--gr); font-size: 0.82rem; }
+.vEditor { padding: 0.6rem 1rem 1.2rem; background: var(--bg); min-height: 420px; }
+.vbBlock { position: relative; padding-top: 0.15rem; }
+.vbText { display: block; width: 100%; min-height: 1.8em; padding: 0.35rem 0.4rem; overflow: hidden; border: 1px solid transparent; border-radius: 0.4rem; background: transparent; color: var(--tx); font: 1.02rem/1.75 inherit; resize: none; }
+.vbText:hover { border-color: var(--ln); }
+.vbText:focus { border-color: color-mix(in srgb, var(--tu) 60%, transparent); outline: none; background: color-mix(in srgb, var(--tu) 4%, transparent); }
+.vbText.h2 { font-family: var(--font-anton), Impact, sans-serif; font-size: 1.5rem; line-height: 1.3; letter-spacing: 0.01em; }
+.vbText.h3 { font-size: 1.2rem; font-weight: 700; }
+.vbText.quote { border-left: 3px solid var(--tu); border-radius: 0 0.4rem 0.4rem 0; color: var(--tu); font-style: italic; }
+.vbFigure { margin: 0.4rem 0; }
+.vbFigure > img { display: block; max-width: 100%; max-height: 420px; border-radius: 0.5rem; }
+.vbCaption { display: block; width: 100%; margin-top: 0.35rem; padding: 0.3rem 0.4rem; border: 1px solid transparent; border-radius: 0.4rem; background: transparent; color: var(--gr); font-size: 0.85rem; font-style: italic; }
+.vbCaption:hover, .vbCaption:focus { border-color: var(--ln); outline: none; }
+.vbGallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.4rem; }
+.vbGallery.n3 { grid-template-columns: repeat(3, 1fr); }
+.vbGItem { position: relative; }
+.vbGItem img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 0.4rem; }
+.vbGBtn { position: absolute; top: 0.3rem; right: 0.3rem; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.65); color: #fff; cursor: pointer; }
+.vbVideo { display: grid; gap: 0.2rem; margin: 0.4rem 0; padding: 0.8rem; border: 1px dashed var(--ln); border-radius: 0.5rem; }
+.vbVideo small { overflow: hidden; color: var(--gr); text-overflow: ellipsis; white-space: nowrap; }
+.vbTools { position: absolute; z-index: 3; top: -0.55rem; right: 0.2rem; display: flex; gap: 0.2rem; padding: 0.15rem; border-radius: 0.4rem; background: var(--bg); opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+.vbBlock:hover > .vbTools, .vbBlock:focus-within > .vbTools { opacity: 1; pointer-events: auto; }
+.vbTools button { width: 26px; height: 24px; border: 1px solid var(--ln); border-radius: 0.3rem; background: var(--sf); color: var(--gr); font-size: 0.75rem; cursor: pointer; }
+.vbTools button:disabled { opacity: 0.3; cursor: default; }
+.vbInsert { position: relative; display: flex; align-items: center; gap: 0.5rem; height: 26px; margin: 0.1rem 0; }
+.vbInsert::before { content: ""; position: absolute; left: 34px; right: 0; top: 50%; border-top: 1px dashed transparent; transition: border-color 0.15s; }
+.vbInsert:hover::before, .vbInsert.open::before { border-top-color: color-mix(in srgb, var(--tu) 55%, transparent); }
+.vbPlus { position: relative; z-index: 1; width: 26px; height: 26px; border: 1px solid var(--ln); border-radius: 50%; background: var(--sf); color: var(--tu); font-size: 1rem; line-height: 1; cursor: pointer; opacity: 0.55; transition: opacity 0.15s, transform 0.15s; }
+.vbInsert:hover .vbPlus, .vbInsert.open .vbPlus, .vbPlus:focus-visible { opacity: 1; transform: scale(1.1); }
+.vbMenu { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 0.3rem; padding: 0.25rem; border: 1px solid var(--ln); border-radius: 0.6rem; background: var(--sf); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+.vbMenu button { padding: 0.3rem 0.6rem; border: 0; border-radius: 0.4rem; background: transparent; color: var(--tx); font-size: 0.82rem; cursor: pointer; }
+.vbMenu button:hover { background: color-mix(in srgb, var(--tu) 16%, transparent); }
+.vbMenu button:disabled { opacity: 0.4; cursor: not-allowed; }
+@media (hover: none) { .vbPlus { opacity: 0.9; } }
+@media (max-width: 640px) { .vbInsert { height: 32px; } .vbPlus { width: 32px; height: 32px; } .vbInsert::before { left: 40px; } }
