@@ -9,7 +9,7 @@ export default async function EspaceLayout({ children }: { children: React.React
   const sql = await db();
   const [counts] = await sql<{ pending: number; talents: number; requests: number }[]>`
     SELECT
-      (SELECT COUNT(*) FROM articles WHERE status = 'en_attente')::int AS pending,
+      (SELECT COUNT(*) FROM articles WHERE status = 'en_attente' OR revision_status = 'en_attente')::int AS pending,
       (SELECT COUNT(*) FROM talents WHERE status = 'nouveau')::int AS talents,
       (SELECT COUNT(*) FROM partner_requests WHERE status = 'nouveau')::int AS requests
   `;

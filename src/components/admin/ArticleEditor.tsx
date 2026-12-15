@@ -284,9 +284,13 @@ export default function ArticleEditor({ article, role, channelVideos, blobEnable
                 </>
               ) : (
                 <>
-                  <SubmitButton pending={pending} name="intent" value="submit" label="Soumettre à validation" pendingLabel="Envoi…" />
-                  <SubmitButton pending={pending} className="btn ghost" name="intent" value="draft" label="Enregistrer le brouillon" pendingLabel="…" />
-                  <p className="hint">Votre article sera relu par un administrateur avant d&apos;être publié.</p>
+                  <SubmitButton pending={pending} name="intent" value="submit" label={isPublished ? "Soumettre la modification" : "Soumettre à validation"} pendingLabel="Envoi…" />
+                  <SubmitButton pending={pending} className="btn ghost" name="intent" value="draft" label={isPublished ? "Enregistrer sans envoyer" : "Enregistrer le brouillon"} pendingLabel="…" />
+                  <p className="hint">
+                    {isPublished
+                      ? "La version actuelle reste en ligne : vos changements n'apparaîtront qu'après validation par un administrateur."
+                      : "Votre article sera relu par un administrateur avant d'être publié."}
+                  </p>
                 </>
               )}
             </div>

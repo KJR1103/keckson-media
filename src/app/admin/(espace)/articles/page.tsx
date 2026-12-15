@@ -10,6 +10,7 @@ export const metadata = { title: "Articles" };
 const FILTERS = [
   { key: "", label: "Tous" },
   { key: "en_attente", label: "À valider" },
+  { key: "modif", label: "Modifications" },
   { key: "publie", label: "Publiés" },
   { key: "brouillon", label: "Brouillons" },
   { key: "refuse", label: "À retravailler" },
@@ -21,13 +22,13 @@ export default async function ArticlesAdmin({ searchParams }: { searchParams: Pr
   const { statut = "", ok } = await searchParams;
   const sql = await db();
   const filter = FILTERS.some((f) => f.key === statut) ? statut : "";
-  const rows = await sql<{ id: number; title: string; slug: string; category: string; status: string; author_name: string | null; updated_at: Date; featured: boolean }[]>`
-    SELECT a.id, a.title, a.slug, a.category, a.status, a.featured, u.name AS author_name, a.updated_at
+  const rows = await sql<{ id: number; title: string; slug: string; category: string; status: string; author_name: string | null; updated_at: Date; featured: boolean; revision_status: string | null }[]>`
+    SELECT a.id, a.title, a.slug, a.category, a.status, a.featured, u.name AS author_name, a.updated_at, a.revision_status
     FROM articles a LEFT JOIN users u ON u.id = a.author_id
     WHERE TRUE
       ${seeAll ? sql`` : sql`AND a.author_id = ${user.id}`}
-      ${filter ? sql`AND a.status = ${filter}` : sql``}
-    ORDER BY CASE WHEN a.status = 'en_attente' THEN 0 ELSE 1 END, a.updated_at DESC
+      ${filter === "modif" ? sql`AND a.revision_status IS NOT NULL` : filter ? sql`AND a.status = ${filter}` : sql``}
+    ORDER BY CASE WHEN a.status = 'en_attente' OR a.revision_status = 'en_attente' THEN 0 ELSE 1 END, a.updated_at DESC
     LIMIT 200
   `;
 
@@ -65,7 +66,7 @@ export default async function ArticlesAdmin({ searchParams }: { searchParams: Pr
                   </td>
                   <td>{categoryLabel(a.category)}</td>
                   {seeAll && <td>{a.author_name ?? "—"}</td>}
-                  <td><StatusPill status={a.status} /></td>
+                  <td><StatusPill status={a.status} />{a.revision_status && <> <span className={`pill s-${a.revision_status === "refuse" ? "refuse" : "en_attente"}`}>{a.revision_status === "en_attente" ? "Modif. à valider" : a.revision_status === "refuse" ? "Modif. à revoir" : "Modif. en cours"}</span></>}</td>
                   <td className="nowrap">{formatDateTimeFr(a.updated_at)}</td>
                 </tr>
               ))}

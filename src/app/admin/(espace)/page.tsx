@@ -26,11 +26,20 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     FROM articles ${mine}
   `;
   const queue = await sql<{ id: number; title: string; category: string; status: string; author_name: string | null; updated_at: Date }[]>`
-    SELECT a.id, a.title, a.category, a.status, u.name AS author_name, a.updated_at
+    SELECT a.id, a.title, a.category, CASE WHEN a.revision_status = 'en_attente' AND a.status = 'publie' THEN 'modif' ELSE a.status END AS status, u.name AS author_name, GREATEST(a.updated_at, a.revision_at) AS updated_at
     FROM articles a LEFT JOIN users u ON u.id = a.author_id
-    ${isAdmin ? sql`WHERE a.status = 'en_attente' ${seeAll ? sql`` : sql`AND a.author_id = ${user.id}`}` : sql`WHERE a.author_id = ${user.id}`}
+    ${isAdmin ? sql`WHERE (a.status = 'en_attente' OR a.revision_status = 'en_attente') ${seeAll ? sql`` : sql`AND a.author_id = ${user.id}`}` : sql`WHERE a.author_id = ${user.id}`}
     ORDER BY a.updated_at DESC LIMIT 8
   `;
+  // Articles en ligne, modifiables directement depuis le tableau de bord.
+  const online = isAdmin
+    ? await sql<{ id: number; title: string; slug: string; category: string; author_name: string | null; published_at: Date | null; revision_status: string | null }[]>`
+        SELECT a.id, a.title, a.slug, a.category, u.name AS author_name, a.published_at, a.revision_status
+        FROM articles a LEFT JOIN users u ON u.id = a.author_id
+        WHERE a.status = 'publie' ${seeAll ? sql`` : sql`AND a.author_id = ${user.id}`}
+        ORDER BY a.published_at DESC NULLS LAST LIMIT 8
+      `
+    : [];
   const extra = user.permissions.some((p) => p !== "articles.publish" && p !== "articles.all")
     ? (
         await sql<{ talents: number; requests: number; messages: number; team: number }[]>`
@@ -97,6 +106,34 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </ul>
         )}
       </section>
+
+      {isAdmin && (
+        <section className="admCard">
+          <div className="cardHead">
+            <h2>Articles en ligne</h2>
+            <Link className="more" href="/admin/articles?statut=publie">Tous les articles publiés →</Link>
+          </div>
+          {online.length === 0 ? (
+            <p className="mutedText">Aucun article publié pour l&apos;instant.</p>
+          ) : (
+            <ul className="rowList">
+              {online.map((a) => (
+                <li key={a.id}>
+                  <Link href={`/admin/articles/${a.id}`}>
+                    <b>{a.title}</b>
+                    <small>{categoryLabel(a.category)} · {a.author_name ?? "—"} · publié le {formatDateTimeFr(a.published_at)}</small>
+                  </Link>
+                  <div className="btnRow">
+                    {a.revision_status === "en_attente" && <StatusPill status="modif" />}
+                    <Link className="btn small" href={`/admin/articles/${a.id}`}>✎ Modifier</Link>
+                    <Link className="linkBtn" href={`/articles/${a.slug}`} target="_blank">Voir ↗</Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {extra && (
         <div className="statGrid small">

@@ -74,7 +74,7 @@ async function uniqueSlug(base: string, ignoreId?: number) {
   return `${slugify(base)}-${Date.now()}`;
 }
 
-async function notifyReviewers(articleId: number, title: string, author: SessionUser, category: string) {
+async function notifyReviewers(articleId: number, title: string, author: SessionUser, category: string, isRevision = false) {
   const sql = await db();
   const admins = await sql<{ email: string }[]>`
     SELECT email FROM users
@@ -83,10 +83,12 @@ async function notifyReviewers(articleId: number, title: string, author: Session
   `;
   const to = [...new Set([inboxAddress(), ...admins.map((a) => a.email)].filter(Boolean))];
   const { html, text } = renderEmail({
-    preheader: `${author.name} a soumis « ${title} »`,
-    badge: "Article à valider",
+    preheader: isRevision ? `${author.name} propose une modification de « ${title} »` : `${author.name} a soumis « ${title} »`,
+    badge: isRevision ? "Modification à valider" : "Article à valider",
     title,
-    intro: `${author.name} vient de soumettre un article. Relisez-le puis publiez-le ou renvoyez-le avec un commentaire.`,
+    intro: isRevision
+      ? `${author.name} propose une modification d'un article déjà publié. La version en ligne reste visible tant que vous n'avez pas validé.`
+      : `${author.name} vient de soumettre un article. Relisez-le puis publiez-le ou renvoyez-le avec un commentaire.`,
     icon: "article",
     sections: [
       {
@@ -99,7 +101,7 @@ async function notifyReviewers(articleId: number, title: string, author: Session
     ],
     cta: { label: "Relire et valider", url: `${SITE_URL}/admin/articles/${articleId}` },
   });
-  await sendMail({ to, subject: `📝 À valider — ${title}`, html, text, inline: [...INLINE_BASE, "article"] });
+  await sendMail({ to, subject: `📝 ${isRevision ? "Modification à valider" : "À valider"} — ${title}`, html, text, inline: [...INLINE_BASE, "article"] });
 }
 
 export async function saveArticle(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -139,9 +141,29 @@ export async function saveArticle(_prev: FormState, formData: FormData): Promise
     `;
     if (!existing) return { ok: false, message: "Article introuvable." };
     if (existing.author_id !== user.id && !canAll) return { ok: false, message: "Vous ne pouvez modifier que vos propres articles." };
-    if (existing.status === "publie" && !canPublish) {
-      return { ok: false, message: "Article déjà publié : seule une personne autorisée à publier peut le modifier." };
-    }
+  }
+
+  // Article déjà en ligne modifié par quelqu'un qui ne peut pas publier :
+  // la modification est enregistrée à part et la version publiée reste visible jusqu'à validation.
+  if (existing && existing.status === "publie" && !canPublish) {
+    if (intent === "publish") return { ok: false, message: "Vous n'avez pas la permission de publier." };
+    const submitted = intent === "submit";
+    const revision = { title, excerpt, category, content, cover_url: coverRaw || null, video_url: videoRaw || null };
+    const [prev] = await sql<{ revision_status: string | null }[]>`SELECT revision_status FROM articles WHERE id = ${id}`;
+    await sql`
+      UPDATE articles SET revision = ${sql.json(revision)}, revision_status = ${submitted ? "en_attente" : "brouillon"},
+        revision_by = ${user.id}, revision_at = NOW(), revision_note = ${submitted ? null : sql`revision_note`}
+      WHERE id = ${id}
+    `;
+    if (submitted && prev?.revision_status !== "en_attente") await notifyReviewers(id, title, user, category, true);
+    revalidatePath("/admin", "layout");
+    return {
+      ok: true,
+      stamp: Date.now(),
+      message: submitted
+        ? "Modification envoyée pour validation. La version actuelle reste en ligne jusque-là."
+        : "Modification enregistrée en brouillon (pas encore visible sur le site).",
+    };
   }
 
   let status: string;
@@ -166,7 +188,9 @@ export async function saveArticle(_prev: FormState, formData: FormData): Promise
         status = ${status}, published_at = ${publishedAt}, updated_at = NOW(),
         submitted_at = ${status === "en_attente" && existing.status !== "en_attente" ? new Date() : sql`submitted_at`},
         reviewer_id = ${intent === "publish" ? user.id : sql`reviewer_id`},
-        review_note = ${status === "en_attente" || status === "publie" ? null : sql`review_note`}
+        review_note = ${status === "en_attente" || status === "publie" ? null : sql`review_note`},
+        revision = ${status === "publie" ? null : sql`revision`},
+        revision_status = ${status === "publie" ? null : sql`revision_status`}
       WHERE id = ${id}
     `;
   } else {
@@ -193,7 +217,8 @@ export async function saveArticle(_prev: FormState, formData: FormData): Promise
     brouillon: "Brouillon enregistré.",
   };
   if (!id) redirect(`/admin/articles/${articleId}?ok=${status}`);
-  return { ok: true, message: messages[status] ?? "Enregistré.", stamp: Date.now() };
+  const message = status === "publie" && existing?.status === "publie" ? "Article mis à jour en ligne ✅" : messages[status] ?? "Enregistré.";
+  return { ok: true, message, stamp: Date.now() };
 }
 
 export async function reviewArticle(formData: FormData) {
@@ -208,6 +233,11 @@ export async function reviewArticle(formData: FormData) {
     FROM articles a LEFT JOIN users u ON u.id = a.author_id WHERE a.id = ${id}
   `;
   if (!article) redirect("/admin/articles");
+
+  if (decision === "appliquer" || decision === "refuser_modif") {
+    await reviewRevision(admin, id, decision === "appliquer", note);
+    return;
+  }
 
   if (decision === "publier") {
     await sql`UPDATE articles SET status = 'publie', reviewer_id = ${admin.id}, review_note = NULL,
@@ -247,6 +277,75 @@ export async function reviewArticle(formData: FormData) {
   refreshPublic();
   revalidatePath("/admin", "layout");
   redirect(`/admin/articles/${id}?ok=${decision}`);
+}
+
+interface Revision {
+  title: string;
+  excerpt: string;
+  category: string;
+  content: string;
+  cover_url: string | null;
+  video_url: string | null;
+}
+
+async function reviewRevision(admin: SessionUser, id: number, apply: boolean, note: string) {
+  const sql = await db();
+  const [row] = await sql<{ slug: string; revision: Revision | null; author_email: string | null; author_name: string | null }[]>`
+    SELECT a.slug, a.revision, u.email AS author_email, u.name AS author_name
+    FROM articles a LEFT JOIN users u ON u.id = a.revision_by
+    WHERE a.id = ${id} AND a.revision_status = 'en_attente'
+  `;
+  if (!row?.revision) redirect(`/admin/articles/${id}`);
+  const r = row.revision;
+  if (apply) {
+    await sql`
+      UPDATE articles SET title = ${r.title}, excerpt = ${r.excerpt}, category = ${r.category}, content = ${r.content},
+        cover_url = ${r.cover_url}, video_url = ${r.video_url}, youtube_id = ${r.video_url ? youtubeIdFromUrl(r.video_url) : null},
+        revision = NULL, revision_status = NULL, revision_note = NULL, reviewer_id = ${admin.id}, updated_at = NOW()
+      WHERE id = ${id}
+    `;
+    refreshPublic();
+  } else {
+    await sql`UPDATE articles SET revision_status = 'refuse', revision_note = ${note || "À retravailler."} WHERE id = ${id}`;
+  }
+  if (row.author_email) {
+    const { html, text } = renderEmail({
+      preheader: apply ? `Votre modification de « ${r.title} » est en ligne` : `Votre modification de « ${r.title} » est à retravailler`,
+      badge: apply ? "Modification publiée" : "Modification à retravailler",
+      title: r.title,
+      intro: apply
+        ? `Bonne nouvelle ${row.author_name ?? ""} : votre modification a été validée et l'article en ligne est à jour.`
+        : `${admin.name} a relu votre modification et vous demande quelques changements. La version précédente reste en ligne.`,
+      icon: apply ? "check" : "article",
+      accent: apply ? "#18bda5" : "#f2b134",
+      sections: note ? [{ heading: "Commentaire de l'administrateur", rows: [{ label: "Note", value: note, long: true }] }] : [],
+      cta: apply
+        ? { label: "Voir l'article en ligne", url: `${SITE_URL}/articles/${row.slug}` }
+        : { label: "Reprendre la modification", url: `${SITE_URL}/admin/articles/${id}` },
+    });
+    await sendMail({
+      to: row.author_email,
+      subject: apply ? `✅ Modification publiée — ${r.title}` : `✏️ Modification à retravailler — ${r.title}`,
+      html,
+      text,
+      inline: [...INLINE_BASE, apply ? "check" : "article"],
+    });
+  }
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/articles/${id}?ok=${apply ? "appliquer" : "refuser_modif"}`);
+}
+
+/** Abandonne une modification en cours (son auteur, ou une personne qui peut publier). */
+export async function cancelRevision(formData: FormData) {
+  const user = await requireUser();
+  const sql = await db();
+  const id = Number(formData.get("id"));
+  const [row] = await sql<{ author_id: number | null; revision_by: number | null }[]>`SELECT author_id, revision_by FROM articles WHERE id = ${id}`;
+  if (row && (row.revision_by === user.id || row.author_id === user.id || can(user, "articles.publish"))) {
+    await sql`UPDATE articles SET revision = NULL, revision_status = NULL, revision_note = NULL WHERE id = ${id}`;
+    revalidatePath("/admin", "layout");
+  }
+  redirect(`/admin/articles/${id}?ok=annuler_modif`);
 }
 
 export async function deleteArticle(formData: FormData) {

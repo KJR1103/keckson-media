@@ -124,6 +124,10 @@ Aucun logo d'exemple ni emplacement « votre logo ici » : tant qu'aucun partena
 ## Fonctionnement
 
 - **Rédacteur** : écrit (texte, photos, vidéos, vidéo YouTube de la chaîne), enregistre en brouillon, **soumet à validation**. Il ne peut pas publier.
+- **Modifier un article déjà publié** : le rédacteur ouvre son article, fait ses changements et clique sur
+  **Soumettre la modification**. La version en ligne reste visible ; l'administrateur reçoit un e-mail
+  « Modification à valider », voit les champs changés et clique sur **Appliquer la modification** ou **Renvoyer pour
+  corrections**. Une personne autorisée à publier peut aussi modifier directement (« Mettre à jour en ligne »).
 - **Administrateur (vous)** et toute personne ayant la permission « Valider et publier » : reçoit un e-mail « Article à valider », relit, **valide et publie** ou **renvoie avec un commentaire**
   (le rédacteur est prévenu par e-mail). Vous gérez aussi les talents, les logos partenaires du pied de page, les messages et l'équipe.
 - Les formulaires **Talents**, **Devenir partenaire** et **Contact** s'ouvrent dans une fenêtre, sans quitter la page.
