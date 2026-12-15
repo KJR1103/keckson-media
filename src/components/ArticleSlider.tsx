@@ -107,8 +107,13 @@ export default function ArticleSlider({ articles }: { articles: SlideArticle[] }
               >
                 <Link className="asPh" href={href} tabIndex={i === index ? 0 : -1} aria-label={a.title}>
                   {a.image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={a.image} alt="" loading={i < 2 ? "eager" : "lazy"} />
+                    <>
+                      {/* Fond flou de la même photo : la photo elle-même est affichée en entier, jamais rognée. */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img className="asBg" src={a.image} alt="" aria-hidden="true" loading={i < 2 ? "eager" : "lazy"} />
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img className="asImg" src={a.image} alt="" loading={i < 2 ? "eager" : "lazy"} />
+                    </>
                   ) : (
                     <span className="phFallback" aria-hidden="true">KECKSON</span>
                   )}
@@ -179,7 +184,7 @@ export default function ArticleSlider({ articles }: { articles: SlideArticle[] }
             >
               {a.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={a.image} alt="" loading="lazy" />
+                <img className="asThumbImg" src={a.image} alt="" loading="lazy" />
               ) : (
                 <span className="phFallback" aria-hidden="true">K</span>
               )}

@@ -1766,8 +1766,10 @@ html.modalOpen { overflow: hidden; }
 .asTrack:focus-visible { box-shadow: inset 0 0 0 2px var(--tu); }
 .asSlide { display: grid; flex: 0 0 100%; grid-template-columns: 1.35fr 1fr; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
 .asPh { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; background: var(--bg); }
-.asPh img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.8s ease; }
-.asSlide[aria-hidden="false"] .asPh img { transform: scale(1.03); }
+.asPh img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.asPh .asBg { object-fit: cover; filter: blur(22px) brightness(0.55) saturate(1.2); transform: scale(1.15); }
+.asPh .asImg { z-index: 1; object-fit: contain; }
+.asPh .vidBadge { z-index: 2; }
 .asPh .phFallback { position: absolute; inset: 0; display: grid; height: 100%; place-items: center; color: var(--ln); font-family: var(--font-anton), Impact, sans-serif; font-size: 2.5rem; }
 .asCopy { display: flex; flex-direction: column; align-items: flex-start; gap: 0.8rem; min-width: 0; padding: clamp(1.2rem, 3vw, 2.4rem); }
 .asTitle { margin: 0; font-size: clamp(1.5rem, 2.6vw, 2.3rem); line-height: 1.1; }
@@ -1794,7 +1796,7 @@ html.modalOpen { overflow: hidden; }
 .asThumb { position: relative; display: grid; flex: 0 0 min(250px, 70vw); grid-template-columns: 78px 1fr; gap: 0.6rem; align-items: center; padding: 0.45rem; border: 1px solid var(--ln); border-radius: 10px; background: transparent; color: var(--tx); text-align: left; cursor: pointer; scroll-snap-align: start; transition: border-color 0.2s, background 0.2s; }
 .asThumb:hover { background: var(--sf); }
 .asThumb.on { border-color: var(--tu); background: color-mix(in srgb, var(--tu) 10%, transparent); }
-.asThumb img, .asThumb .phFallback { width: 78px; height: 52px; border-radius: 6px; object-fit: cover; }
+.asThumb img, .asThumb .phFallback { width: 78px; height: 52px; border-radius: 6px; background: var(--bg); object-fit: contain; }
 .asThumb .phFallback { position: static; inset: auto; display: grid; place-items: center; background: var(--bg); color: var(--ln); font-family: var(--font-anton), Impact, sans-serif; }
 .asThumbText { display: grid; gap: 0.15rem; min-width: 0; }
 .asThumbText small { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -1808,5 +1810,12 @@ html.modalOpen { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
   .asSlide .asCopy > *, .asDots button i { animation: none !important; }
-  .asPh img { transition: none; }
 }
+
+/* Cartes d'articles : la photo est montrée en entier, sans rognage */
+.artCard .ph img.artBg, .artCard .ph img.artImg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.artCard .ph img.artBg { object-fit: cover; filter: blur(18px) brightness(0.55); transform: scale(1.15); }
+.artCard .ph img.artImg { z-index: 0; object-fit: contain; }
+.card.artCard:hover .ph img.artImg { transform: scale(1.03); filter: none; }
+.card.artCard:hover .ph img.artBg { transform: scale(1.15); filter: blur(18px) brightness(0.6); }
+.artCard .ph .catBadge, .artCard .ph .vidBadge { z-index: 2; }
