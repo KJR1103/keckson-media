@@ -41,7 +41,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       )[0]
     : null;
 
-  const checks = can(user, "team")
+  const checks = user.isOwner
     ? [
         { ok: true, label: "Base de données reliée" },
         { ok: isMailConfigured(), label: "Envoi des e-mails (formulaires → votre boîte)" },
