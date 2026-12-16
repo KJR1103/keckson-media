@@ -3,7 +3,9 @@ import { getActivePartners } from "@/lib/server/data";
 
 export default async function PartnersBand() {
   const partners = await getActivePartners();
-  const loop = partners.length > 0 ? [...partners, ...partners, ...partners].slice(0, Math.max(partners.length * 2, 10)) : [];
+  // Défilement sans saut : une moitié (logos répétés jusqu'à remplir la bande), puis la même moitié une seconde fois.
+  const half = partners.length > 0 ? Array.from({ length: Math.ceil(6 / partners.length) }, () => partners).flat() : [];
+  const loop = [...half, ...half];
 
   const hasPartners = partners.length > 0;
 
