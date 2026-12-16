@@ -476,6 +476,8 @@ export interface InviteState extends FormState {
   link?: string;
   /** Pourquoi l'e-mail n'est pas parti. */
   reason?: string;
+  /** Pour préparer le message WhatsApp (rien de tout cela n'est enregistré). */
+  invitee?: { name: string; email: string; role: string; phone?: string };
 }
 
 export async function inviteUser(_prev: InviteState, formData: FormData): Promise<InviteState> {
@@ -504,10 +506,11 @@ export async function inviteUser(_prev: InviteState, formData: FormData): Promis
     ok: true,
     stamp: Date.now(),
     message: mailed
-      ? `✅ Invitation envoyée à ${email}. ${name} doit cliquer sur le bouton « Activer mon compte » dans l'e-mail (vérifier aussi les spams / courrier indésirable). Si rien n'arrive, envoyez-lui ce lien directement :`
-      : `Compte créé, mais l'e-mail n'a pas pu partir. Envoyez ce lien à ${name} (WhatsApp, SMS…) :`,
+      ? `✅ Compte créé et invitation envoyée par e-mail à ${email}. Envoyez maintenant le lien à ${name} par WhatsApp :`
+      : `✅ Compte créé. Envoyez maintenant le lien à ${name} par WhatsApp (l'e-mail, lui, n'a pas pu partir) :`,
     link: url,
     reason: mailed ? undefined : reason,
+    invitee: { name, email, role, phone: field(formData, "phone", 30) },
   };
 }
 
@@ -525,10 +528,11 @@ export async function sendUserAccess(_prev: InviteState, formData: FormData): Pr
       ok: true,
       stamp: Date.now(),
       message: invitation
-        ? `✅ Invitation renvoyée à ${target.email} (pensez aux spams). Lien direct si besoin :`
+        ? `✅ Nouveau lien créé et renvoyé par e-mail à ${target.email}. Envoyez-le aussi par WhatsApp :`
         : `✅ Lien de mot de passe envoyé à ${target.email} (pensez aux spams).`,
       // Pour un compte déjà actif, le lien n'est jamais affiché : il donnerait accès au compte d'un autre.
       link: invitation ? url : undefined,
+      invitee: { name: target.name, email: target.email, role: target.role },
     };
   }
   return {
@@ -538,6 +542,7 @@ export async function sendUserAccess(_prev: InviteState, formData: FormData): Pr
       : "L'e-mail n'a pas pu partir.",
     link: invitation ? url : undefined,
     reason,
+    invitee: { name: target.name, email: target.email, role: target.role },
   };
 }
 

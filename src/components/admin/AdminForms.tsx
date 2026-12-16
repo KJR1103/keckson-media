@@ -70,6 +70,9 @@ export function InviteUserForm() {
       <Field name="email" label="E-mail de la personne" error={e.email} hint="Elle recevra un lien pour choisir elle-même son mot de passe.">
         <input id="email" name="email" type="email" required />
       </Field>
+      <Field name="phone" label="Numéro WhatsApp (facultatif)" hint="Ex. 620 00 00 00 ou +33 6 12 34 56 78. Sans numéro, WhatsApp vous laissera choisir le contact.">
+        <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="off" />
+      </Field>
       <Field name="role" label="Rôle" full>
         <select id="role" name="role" value={role} onChange={(ev) => setRole(ev.target.value as Role)}>
           <option value="redacteur">Rédacteur — écrit et soumet des articles</option>
@@ -86,13 +89,62 @@ export function InviteUserForm() {
   );
 }
 
-/** Message d'envoi, raison précise d'un échec et lien d'activation à copier. */
+/** Numéro saisi → format international de wa.me (chiffres seulement). Les numéros guinéens à 9 chiffres reçoivent +224. */
+function whatsappNumber(raw: string) {
+  let digits = raw.replace(/\D/g, "");
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (/^6\d{8}$/.test(digits)) digits = `224${digits}`;
+  return digits.length >= 8 ? digits : "";
+}
+
+function whatsappMessage(link: string, invitee?: InviteState["invitee"]) {
+  const site = new URL(link).origin;
+  const first = invitee?.name.split(" ")[0] ?? "";
+  const role = invitee?.role === "admin" ? "administrateur" : "rédacteur";
+  return [
+    `Bonjour ${first} 👋`,
+    "",
+    `Tu es invité(e) à rejoindre l'espace rédaction de *Keckson Media* en tant que ${role}.`,
+    "",
+    "1️⃣ Ouvre ce lien :",
+    link,
+    "2️⃣ Choisis ton mot de passe (8 caractères minimum, avec au moins une lettre et un chiffre), puis valide.",
+    "3️⃣ C'est tout, tu es connecté(e) !",
+    "",
+    `Pour revenir plus tard : ${site}/admin`,
+    invitee ? `Identifiant : ${invitee.email}` : "",
+    "",
+    "⚠️ Ce lien est personnel, valable 7 jours et ne fonctionne qu'une seule fois.",
+  ].filter((line, i, all) => !(line === "" && all[i - 1] === "")).join("\n");
+}
+
+/** Envoi du lien d'activation par WhatsApp, au numéro saisi (ou au contact choisi dans WhatsApp). */
+function WhatsAppShare({ link, invitee }: { link: string; invitee?: InviteState["invitee"] }) {
+  const [phone, setPhone] = useState(invitee?.phone ?? "");
+  const number = whatsappNumber(phone);
+  const href = `https://wa.me/${number}?text=${encodeURIComponent(whatsappMessage(link, invitee))}`;
+  return (
+    <div className="waShare">
+      <label>
+        <span>Numéro WhatsApp{invitee ? ` de ${invitee.name}` : ""}</span>
+        <input type="tel" inputMode="tel" value={phone} onChange={(ev) => setPhone(ev.target.value)} placeholder="620 00 00 00" aria-invalid={phone !== "" && !number ? true : undefined} />
+      </label>
+      <a className="btn waBtn" href={href} target="_blank" rel="noopener noreferrer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4a.5.5 0 0 0 0-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.5-.3Z" /></svg>
+        {number ? "Envoyer le lien par WhatsApp" : "Ouvrir WhatsApp et choisir le contact"}
+      </a>
+      <small className="mutedText">WhatsApp s&apos;ouvre avec un message prêt (lien + explications) : il suffit d&apos;appuyer sur Envoyer. La personne clique, choisit son mot de passe et elle est connectée.</small>
+    </div>
+  );
+}
+
+/** Message d'envoi, raison précise d'un échec et lien d'activation à partager. */
 function MailOutcome({ state }: { state: InviteState }) {
   const [copied, setCopied] = useState(false);
   if (!state.message) return null;
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(state.link ?? "");
+      await navigator.clipboard.writeText(state.link ? whatsappMessage(state.link, state.invitee) : "");
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -102,14 +154,17 @@ function MailOutcome({ state }: { state: InviteState }) {
   return (
     <div className="mailOutcome">
       <FormMessage state={state} />
+      {state.link && <WhatsAppShare key={state.stamp ?? state.link} link={state.link} invitee={state.invitee} />}
       {state.reason && (
-        <p className="mailReason"><b>Raison :</b> {state.reason}</p>
+        <details className="mailReason">
+          <summary>Pourquoi l&apos;e-mail n&apos;est pas parti ?</summary>
+          <p>{state.reason}</p>
+        </details>
       )}
       {state.link && (
         <div className="copyLink">
           <input readOnly value={state.link} aria-label="Lien d'activation" onFocus={(ev) => ev.currentTarget.select()} />
-          <button type="button" className="btn ghost" onClick={copy}>{copied ? "Copié ✓" : "Copier"}</button>
-          <a className="btn ghost" href={`https://wa.me/?text=${encodeURIComponent(`Voici ton lien pour activer ton compte Keckson Media : ${state.link}`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+          <button type="button" className="btn ghost" onClick={copy} title="Copie le lien avec les explications (pour SMS, Messenger…)">{copied ? "Copié ✓" : "Copier le message"}</button>
         </div>
       )}
     </div>

@@ -142,6 +142,23 @@ Aucun logo d'exemple ni emplacement « votre logo ici » : tant qu'aucun partena
 - **Réglages avancés (administrateurs)** : dans l'éditeur, panneau « Réglages avancés » pour changer l'**auteur affiché**,
   la **date de publication** et l'**adresse (URL)** de l'article. Une ancienne adresse redirige automatiquement vers la nouvelle.
 
+## Inviter quelqu'un par WhatsApp
+
+Dans **Équipe → Inviter un membre** : nom, e-mail, et **numéro WhatsApp** (facultatif). Après **Envoyer l'invitation**,
+le bouton vert **Envoyer le lien par WhatsApp** ouvre WhatsApp avec un message prêt (lien + explications) : il suffit
+d'appuyer sur Envoyer. La personne clique sur le lien, choisit son mot de passe et se retrouve connectée.
+Les numéros guinéens (9 chiffres commençant par 6) reçoivent automatiquement l'indicatif +224 ; pour un autre pays,
+tapez l'indicatif (ex. +33…). Le lien est valable 7 jours et ne sert qu'une fois ; « Renvoyer l'invitation » en crée un nouveau.
+
+## Nom de domaine www.kecksonmedia.com (Cloudflare + Vercel)
+
+1. **Acheter** le domaine sur Cloudflare (Domain Registration → Register Domains), paiement par carte ou PayPal.
+2. **Vercel → Settings → Domains** : ajouter `www.kecksonmedia.com` puis `kecksonmedia.com` (redirection vers www).
+3. **Cloudflare → DNS → Records** : recopier exactement les enregistrements affichés par Vercel
+   (A pour `@`, CNAME pour `www`), avec le **nuage gris « DNS only »**.
+4. **Vercel → Settings → Environment Variables** : `NEXT_PUBLIC_SITE_URL` = `https://www.kecksonmedia.com`,
+   puis **Redeploy** (liens des e-mails, WhatsApp, partage et référencement utilisent cette adresse).
+
 ## Une invitation (ou un e-mail) n'arrive pas ?
 
 Dans **Équipe**, cliquez sur **✉ M'envoyer un e-mail de test** : le site essaie d'envoyer un e-mail et affiche la
@@ -179,6 +196,7 @@ La page de connexion indique la cause exacte :
 
 | Variable | Utilité |
 |---|---|
+| `NEXT_PUBLIC_SITE_URL` | Adresse publique du site, ex. `https://www.kecksonmedia.com` (liens des e-mails et de WhatsApp). |
 | `AUTH_SECRET` | Clé de sécurité des sessions (une longue chaîne aléatoire). Sans elle, une clé est dérivée automatiquement. |
 | `MAIL_TO` | Recevoir les formulaires sur une autre adresse que renekaba1103@gmail.com. |
 | `ADMIN_EMAIL` | Utiliser une autre adresse pour le compte administrateur initial. |

@@ -336,10 +336,17 @@
 
 /* ---------- Résultat d'envoi d'e-mail ---------- */
 .mailOutcome { display: grid; gap: 0.5rem; }
-.mailReason { margin: 0; padding: 0.7rem 0.9rem; border-left: 3px solid #e0245e; border-radius: 0 0.5rem 0.5rem 0; background: color-mix(in srgb, #e0245e 10%, transparent); font-size: 0.88rem; line-height: 1.5; }
+.mailReason { margin: 0; padding: 0.6rem 0.9rem; border-left: 3px solid #e0245e; border-radius: 0 0.5rem 0.5rem 0; background: color-mix(in srgb, #e0245e 10%, transparent); font-size: 0.88rem; line-height: 1.5; }
 .mailOutcome .copyLink { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .mailOutcome .copyLink input { flex: 1 1 260px; min-width: 0; }
 .mailTest { display: grid; gap: 0.6rem; margin-top: 1.2rem; padding-top: 1rem; border-top: 1px dashed var(--ln); }
 .mailTest p { margin: 0; }
 .accessForm { display: contents; }
 .btnRow .accessForm .mailOutcome { flex-basis: 100%; order: 10; }
+.mailReason summary { cursor: pointer; font-weight: 700; }
+.mailReason p { margin: 0.5rem 0 0; }
+.waShare { display: grid; gap: 0.5rem; padding: 0.9rem; border: 1px solid color-mix(in srgb, #25d366 45%, var(--ln)); border-radius: 0.7rem; background: color-mix(in srgb, #25d366 8%, transparent); }
+.waShare label { display: grid; gap: 0.3rem; font-size: 0.85rem; font-weight: 600; }
+.waShare input { max-width: 260px; }
+.waBtn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; justify-self: start; background: #25d366; color: #06301a; }
+.waBtn:hover { background: #3be07a; color: #06301a; }
