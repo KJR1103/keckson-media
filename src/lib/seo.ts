@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://keckson-media.vercel.app").replace(/\/+$/, "");
+// Toujours utiliser le domaine canonique public. NEXT_PUBLIC_SITE_URL peut le remplacer
+// explicitement par environnement (preview, staging ou production).
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.kecksonmedia.com").replace(/\/+$/, "");
 export const SITE_NAME = "Keckson Media";
 export const DEFAULT_OG_IMAGE = "/hero-keckson.jpg";
 
@@ -35,7 +37,7 @@ export function pageMetadata({
       description,
       url,
       siteName: SITE_NAME,
-      locale: "fr_FR",
+      locale: "fr_GN",
       images: [{ url: imageUrl, width: 1280, height: 720, alt: title }],
     },
     twitter: {
@@ -75,7 +77,7 @@ export function videoMetadata({
       description,
       url,
       siteName: SITE_NAME,
-      locale: "fr_FR",
+      locale: "fr_GN",
       images: [{ url: imageUrl, alt: title }],
       ...(publishedTime ? { publishedTime } : {}),
     },
