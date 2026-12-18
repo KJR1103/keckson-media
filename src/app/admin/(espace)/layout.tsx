@@ -17,6 +17,10 @@ export default async function EspaceLayout({ children }: { children: React.React
   const seeAll = can(user, "articles.all");
   const items: NavItem[] = [
     { href: "/admin", label: "Tableau de bord", icon: "◧" },
+    ...(user.isOwner ? [
+      { href: "/admin/analytics", label: "Audience", icon: "◉" },
+      { href: "/admin/seo", label: "SEO & visibilité", icon: "⌕" },
+    ] : []),
     { href: "/admin/articles", label: seeAll ? "Articles" : "Mes articles", icon: "✎", badge: can(user, "articles.publish") && seeAll ? counts.pending : undefined },
     ...(can(user, "talents") ? [{ href: "/admin/talents", label: "Talents", icon: "★", badge: counts.talents }] : []),
     ...(can(user, "partners") ? [{ href: "/admin/partenaires", label: "Partenaires", icon: "◈", badge: counts.requests }] : []),
