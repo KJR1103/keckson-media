@@ -33,6 +33,11 @@ export const metadata: Metadata = {
   applicationName: "Keckson Media",
   publisher: "Keckson Media",
   creator: "Keckson Media",
+  icons: {
+    icon: [{ url: "/keckson-icon.svg", type: "image/svg+xml" }],
+    shortcut: ["/keckson-icon.svg"],
+    apple: [{ url: "/keckson-icon.svg", type: "image/svg+xml" }],
+  },
   alternates: {
     canonical: `${SITE_URL}/`,
     types: { "application/rss+xml": `${SITE_URL}/feed.xml` },
