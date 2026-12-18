@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/server/auth";
 export const metadata = { title: "Audience et statistiques" };
 export const dynamic = "force-dynamic";
 
-type VisitCount = { data?: { pageviews?: number; visitors?: number } };
+type VisitCount = { pageviews?: number; visitors?: number; data?: { pageviews?: number; visitors?: number } };
 type PageRow = { requestPath?: string; pageviews?: number; visitors?: number };
 type Aggregate = { data?: PageRow[] };
 
