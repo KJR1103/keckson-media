@@ -7,8 +7,7 @@ export function SiteAnalytics() {
   return (
     <VercelAnalytics
       beforeSend={(event) => {
-        const pathname = new URL(event.url).pathname;
-        if (pathname === "/admin" || pathname.startsWith("/admin/") || pathname.startsWith("/api/")) {
+        if (event.url.includes("/admin") || event.url.includes("/api/")) {
           return null;
         }
         return event;
