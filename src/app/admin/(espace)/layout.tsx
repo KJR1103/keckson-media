@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import AdminNav, { type NavItem } from "@/components/admin/AdminNav";
 import { logout } from "../actions";
 import { can, requireUser } from "@/lib/server/auth";
 import { db } from "@/lib/server/db";
+
+export const metadata: Metadata = { robots: { index: false, follow: false, noarchive: true } };
 
 export default async function EspaceLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
