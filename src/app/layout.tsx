@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Anton, DM_Sans } from "next/font/google";
 import "./globals.css";
 import { OrganizationJsonLd, WebSiteJsonLd } from "@/components/JsonLd";
+import { SiteAnalytics } from "@/components/SiteAnalytics";
 
 const anton = Anton({
   weight: "400",
@@ -17,31 +18,39 @@ const dmSans = DM_Sans({
   display: "swap",
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://keckson-media.vercel.app";
+// Domaine principal officiel : www.kecksonmedia.com.
+// La variable NEXT_PUBLIC_SITE_URL de Vercel reste prioritaire si elle est définie.
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.kecksonmedia.com").replace(/\/+$/, "");
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Keckson Media | Actualités et culture guinéenne",
+    default: "Keckson Media | Actualités, culture et médias en Guinée",
     template: "%s — Keckson Media",
   },
   description:
-    "Le média numérique de la culture guinéenne : actualités, interviews, classements et vidéos de Keckson Media.",
+    "Keckson Media, média numérique guinéen : actualités, culture, musique, interviews, talents, reportages et vidéos de Guinée.",
+  applicationName: "Keckson Media",
+  publisher: "Keckson Media",
+  creator: "Keckson Media",
   alternates: {
     canonical: `${SITE_URL}/`,
     types: { "application/rss+xml": `${SITE_URL}/feed.xml` },
   },
   openGraph: {
     type: "website",
-    locale: "fr_FR",
+    locale: "fr_GN",
     siteName: "Keckson Media",
+    title: "Keckson Media | Actualités, culture et médias en Guinée",
+    description:
+      "Le média numérique guinéen : actualités, culture, musique, interviews, talents, reportages et vidéos.",
     url: `${SITE_URL}/`,
-    images: [{ url: "/hero-keckson.jpg", width: 1280, height: 720, alt: "Keckson Media" }],
+    images: [{ url: "/hero-keckson.jpg", width: 1280, height: 720, alt: "Keckson Media — média guinéen" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Keckson Media | Actualités et culture guinéenne",
-    description: "Actualités, interviews, classements et vidéos de la culture guinéenne.",
+    title: "Keckson Media | Actualités, culture et médias en Guinée",
+    description: "Actualités, culture, interviews et vidéos de Guinée.",
     images: ["/hero-keckson.jpg"],
   },
   robots: {
@@ -62,6 +71,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
           <OrganizationJsonLd />
           <WebSiteJsonLd />
+          <SiteAnalytics />
         </div>
       </body>
     </html>

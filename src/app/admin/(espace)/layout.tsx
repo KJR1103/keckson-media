@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import AdminNav, { type NavItem } from "@/components/admin/AdminNav";
 import { logout } from "../actions";
 import { can, requireUser } from "@/lib/server/auth";
 import { db } from "@/lib/server/db";
+
+export const metadata: Metadata = { robots: { index: false, follow: false, noarchive: true } };
 
 export default async function EspaceLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
@@ -17,6 +20,10 @@ export default async function EspaceLayout({ children }: { children: React.React
   const seeAll = can(user, "articles.all");
   const items: NavItem[] = [
     { href: "/admin", label: "Tableau de bord", icon: "◧" },
+    ...(user.isOwner ? [
+      { href: "/admin/analytics", label: "Audience", icon: "◉" },
+      { href: "/admin/seo", label: "SEO & visibilité", icon: "⌕" },
+    ] : []),
     { href: "/admin/articles", label: seeAll ? "Articles" : "Mes articles", icon: "✎", badge: can(user, "articles.publish") && seeAll ? counts.pending : undefined },
     ...(can(user, "talents") ? [{ href: "/admin/talents", label: "Talents", icon: "★", badge: counts.talents }] : []),
     ...(can(user, "partners") ? [{ href: "/admin/partenaires", label: "Partenaires", icon: "◈", badge: counts.requests }] : []),
