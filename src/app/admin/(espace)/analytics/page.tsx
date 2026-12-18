@@ -19,9 +19,9 @@ export default async function AnalyticsAdminPage() {
       </header>
       <section className="admCard">
         <div className="cardHead"><h2>Vercel Web Analytics</h2><span className="pill s-publie">Activé sur le projet</span></div>
-        <p className="mutedText">La collecte Web Analytics est activée dans les paramètres du projet Vercel. Les chiffres réels (visiteurs uniques, pages vues, pages populaires, référents et pays) sont consultables dans le tableau de bord Vercel.</p>
+        <p className="mutedText">La collecte Web Analytics est activée dans le projet Vercel et le composant officiel est maintenant intégré au site. Les pages publiques sont suivies ; les routes d'administration et les API sont exclues. Les premières données peuvent nécessiter un délai avant leur apparition dans le tableau de bord.</p>
         <p><a className="btn" href="https://vercel.com/dashboard" target="_blank" rel="noreferrer">Consulter les statistiques réelles ↗</a></p>
-        <p className="mutedText">Cette page ne présente pas de chiffres simulés. Pour afficher les métriques directement ici, le composant de collecte officiel doit être intégré au code et une API de lecture sécurisée des statistiques doit être configurée.</p>
+        <p className="mutedText">Cette page ne présente aucun chiffre simulé. Les métriques détaillées sont consultables dans Vercel ; leur affichage ici nécessiterait une API de lecture autorisée distincte.</p>
       </section>
       <section className="admCard">
         <div className="cardHead"><h2>Comment lire les indicateurs</h2></div>
