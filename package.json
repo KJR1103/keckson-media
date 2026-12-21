@@ -9,6 +9,7 @@
     "email-assets": "node scripts/build-email-assets.mjs"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.9.0",
     "framer-motion": "^11.11.9",
     "next": "^16.5.0",

@@ -17,6 +17,7 @@ export default async function EspaceLayout({ children }: { children: React.React
   const seeAll = can(user, "articles.all");
   const items: NavItem[] = [
     { href: "/admin", label: "Tableau de bord", icon: "◧" },
+    ...(user.isOwner ? [{ href: "/admin/analytics", label: "Statistiques", icon: "▤" }] : []),
     { href: "/admin/articles", label: seeAll ? "Articles" : "Mes articles", icon: "✎", badge: can(user, "articles.publish") && seeAll ? counts.pending : undefined },
     ...(can(user, "talents") ? [{ href: "/admin/talents", label: "Talents", icon: "★", badge: counts.talents }] : []),
     ...(can(user, "partners") ? [{ href: "/admin/partenaires", label: "Partenaires", icon: "◈", badge: counts.requests }] : []),
@@ -33,7 +34,7 @@ export default async function EspaceLayout({ children }: { children: React.React
           <span className="avatar" aria-hidden="true">{user.name.slice(0, 1).toUpperCase()}</span>
           <div>
             <b>{user.name}</b>
-            <span className={`role ${user.role}`}>{user.isOwner ? "Propriétaire" : user.role === "admin" ? "Administrateur" : "Rédacteur"}</span>
+            <span className={`role ${user.role}`}>{user.isMainOwner ? "Propriétaire" : user.isOwner ? "Copropriétaire" : user.role === "admin" ? "Administrateur" : "Rédacteur"}</span>
           </div>
         </div>
         <Link href="/admin/articles/nouveau" className="btn shine newBtn">+ Nouvel article</Link>

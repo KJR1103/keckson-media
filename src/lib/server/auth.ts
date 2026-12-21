@@ -16,7 +16,10 @@ export interface SessionUser {
   email: string;
   name: string;
   role: Role;
+  /** Propriétaire ou copropriétaire : toutes les permissions, statistiques et configuration. */
   isOwner: boolean;
+  /** Propriétaire principal du site (le seul qui peut nommer ou retirer un copropriétaire). */
+  isMainOwner: boolean;
   permissions: Permission[];
 }
 
@@ -114,6 +117,7 @@ interface UserRow {
   role: Role;
   permissions: string[] | null;
   is_owner: boolean;
+  co_owner: boolean;
   session_version: number;
 }
 
@@ -123,8 +127,9 @@ function toSessionUser(row: UserRow): SessionUser {
     email: row.email,
     name: row.name,
     role: row.role,
-    isOwner: row.is_owner,
-    permissions: effectivePermissions(row),
+    isOwner: row.is_owner || row.co_owner,
+    isMainOwner: row.is_owner,
+    permissions: effectivePermissions({ ...row, is_owner: row.is_owner || row.co_owner }),
   };
 }
 
@@ -136,7 +141,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   if (!session) return null;
   const sql = await db();
   const [row] = await sql<UserRow[]>`
-    SELECT id, email, name, role, permissions, is_owner, session_version
+    SELECT id, email, name, role, permissions, is_owner, co_owner, session_version
     FROM users WHERE id = ${session.uid} AND active = TRUE AND password_hash IS NOT NULL LIMIT 1
   `;
   if (!row || row.session_version !== session.v) return null;
@@ -187,7 +192,7 @@ export async function checkLogin(email: string, password: string): Promise<
   await ensureBootstrapAdmin();
   const sql = await db();
   const [row] = await sql<(UserRow & { password_hash: string | null; active: boolean })[]>`
-    SELECT id, email, name, role, permissions, is_owner, session_version, password_hash, active
+    SELECT id, email, name, role, permissions, is_owner, co_owner, session_version, password_hash, active
     FROM users WHERE lower(email) = ${email.trim().toLowerCase()} LIMIT 1
   `;
   if (!row) {
