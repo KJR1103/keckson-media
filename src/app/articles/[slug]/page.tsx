@@ -26,6 +26,8 @@ export async function generateStaticParams() {
  */
 function shareImage(article: { cover_url: string | null; video_url: string | null; content: string }) {
   const src = articleImage(article) || "/hero-keckson.jpg";
+  // Photos envoyées depuis la rédaction : version allégée, WhatsApp ignore souvent les images lourdes.
+  if (src.includes(".public.blob.vercel-storage.com/")) return absoluteUrl(`/_next/image?url=${encodeURIComponent(src)}&w=1200&q=75`);
   return src.startsWith("/") ? absoluteUrl(src) : src;
 }
 
@@ -122,7 +124,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
 
           <div className="art">
             <ArticleBody content={article.content} title={article.title} />
-            <ShareButtons url={url} title={article.title} />
+            <ShareButtons path={`/articles/${article.slug}`} title={article.title} />
           </div>
         </article>
 

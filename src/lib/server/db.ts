@@ -125,6 +125,7 @@ ALTER TABLE articles ADD COLUMN IF NOT EXISTS revision_note TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS permissions TEXT[];
 ALTER TABLE users ADD COLUMN IF NOT EXISTS is_owner BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS co_owner BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS co_owner_auto BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS session_version INTEGER NOT NULL DEFAULT 1;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS invited_by INTEGER REFERENCES users(id) ON DELETE SET NULL;
@@ -162,11 +163,28 @@ async function createSchema(attempt = 0): Promise<void> {
   }
 }
 
+/**
+ * Comptes qui reçoivent d'office l'accès propriétaire (empreinte SHA-256 de l'e-mail en minuscules :
+ * le dépôt est public, l'adresse n'y figure pas en clair).
+ */
+const CO_OWNER_EMAIL_HASHES = ["5d52871031ec97c26a7d152dae597b66a6e1b69bdf659f8b739973ea00b5a826"];
+
+/** Attribue le badge une seule fois par compte : un retrait décidé ensuite reste définitif. */
+export async function grantDesignatedCoOwners(client: Sql) {
+  await client`
+    UPDATE users SET co_owner = TRUE, co_owner_auto = TRUE, role = 'admin'
+    WHERE NOT co_owner_auto AND NOT is_owner
+      AND encode(sha256(convert_to(lower(email), 'UTF8')), 'hex') IN ${client(CO_OWNER_EMAIL_HASHES)}
+  `;
+}
+
 /** Crée les tables au premier appel (idempotent). */
 export async function db(): Promise<Sql> {
   const client = sql();
   if (!globalForDb.__kmSchema) {
-    globalForDb.__kmSchema = createSchema().catch((error) => {
+    globalForDb.__kmSchema = createSchema()
+      .then(() => grantDesignatedCoOwners(client))
+      .catch((error) => {
       globalForDb.__kmSchema = undefined;
       throw error;
     });
