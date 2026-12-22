@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getCategory } from "@/lib/categories";
-import { youtubeIdFromUrl } from "@/lib/content";
+import { firstContentImage, youtubeIdFromUrl } from "@/lib/content";
 import { formatDateFr } from "@/lib/dates";
 
 export interface ArticleCardData {
@@ -12,12 +12,15 @@ export interface ArticleCardData {
   video_url: string | null;
   published_at: Date | string | null;
   author_name?: string | null;
+  content?: string;
 }
 
-export function articleImage(a: Pick<ArticleCardData, "cover_url" | "video_url">) {
+/** Image d'un article : photo principale, sinon miniature de sa vidéo YouTube, sinon première photo de son texte. */
+export function articleImage(a: Pick<ArticleCardData, "cover_url" | "video_url" | "content">) {
   if (a.cover_url) return a.cover_url;
   const yt = a.video_url ? youtubeIdFromUrl(a.video_url) : null;
-  return yt ? `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` : null;
+  if (yt) return `https://i.ytimg.com/vi/${yt}/hqdefault.jpg`;
+  return a.content ? firstContentImage(a.content) : null;
 }
 
 export default function ArticleCard({ article, big = false }: { article: ArticleCardData; big?: boolean }) {

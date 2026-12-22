@@ -20,12 +20,21 @@ export async function generateStaticParams() {
   return [];
 }
 
+/**
+ * Image d'aperçu au partage (WhatsApp, Facebook, X…) : toujours une image de CET article.
+ * Sans elle, les applications prennent la première image de la page, qui peut être celle d'un autre article.
+ */
+function shareImage(article: { cover_url: string | null; video_url: string | null; content: string }) {
+  const src = articleImage(article) || "/hero-keckson.jpg";
+  return src.startsWith("/") ? absoluteUrl(src) : src;
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const article = await getPublishedArticleBySlug(slug);
   if (!article) return { title: "Article introuvable", robots: { index: false } };
   const url = absoluteUrl(`/articles/${article.slug}`);
-  const image = articleImage(article);
+  const image = shareImage(article);
   const description = article.excerpt || plainText(article.content).slice(0, 160);
   return {
     title: article.title,
@@ -41,9 +50,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       publishedTime: article.published_at?.toISOString(),
       modifiedTime: article.updated_at?.toISOString(),
       section: getCategory(article.category)?.label,
-      images: image ? [{ url: image.startsWith("/") ? absoluteUrl(image) : image, alt: article.title }] : undefined,
+      images: [{ url: image, alt: article.title }],
     },
-    twitter: { card: "summary_large_image", title: article.title, description, images: image ? [image.startsWith("/") ? absoluteUrl(image) : image] : undefined },
+    twitter: { card: "summary_large_image", title: article.title, description, images: [image] },
   };
 }
 
@@ -59,7 +68,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const category = getCategory(article.category);
   const related = (await getPublishedArticles({ category: article.category, limit: 4 })).filter((a) => a.id !== article.id).slice(0, 3);
   const url = absoluteUrl(`/articles/${article.slug}`);
-  const image = articleImage(article);
+  const image = shareImage(article);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -70,7 +79,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
     dateModified: article.updated_at?.toISOString(),
     articleSection: category?.label,
     mainEntityOfPage: url,
-    image: image ? [image.startsWith("/") ? absoluteUrl(image) : image] : undefined,
+    image: [image],
     author: { "@type": "Person", name: article.author_name || "Rédaction Keckson Media" },
     publisher: { "@type": "Organization", name: SITE_NAME, logo: { "@type": "ImageObject", url: absoluteUrl("/logo-keckson.png") } },
     inLanguage: "fr-FR",
