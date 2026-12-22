@@ -147,9 +147,11 @@ Aucun logo d'exemple ni emplacement « votre logo ici » : tant qu'aucun partena
 - **Statistiques** (menu de l'espace rédaction, visible par le propriétaire et les copropriétaires) : visiteurs, pages
   vues, évolution, pages, sources, pays, appareils… lus chez Vercel Web Analytics. Mise en route : voir
   [ANALYTICS_SETUP.md](ANALYTICS_SETUP.md) (activer Analytics, créer le jeton `VERCEL_API_TOKEN`, redéployer).
-- **Copropriétaire** : dans **Équipe**, le propriétaire principal clique sur **★ Donner l'accès propriétaire** sur la
-  fiche d'un administrateur. Il voit alors les statistiques et l'état de la configuration et a toutes les permissions.
-  Seul le propriétaire principal peut le retirer.
+- **Accès propriétaire** : dans **Équipe**, le propriétaire principal clique sur **★ Donner l'accès propriétaire** sur la
+  fiche d'un administrateur. Il reçoit le badge **Propriétaire**, voit les statistiques et l'état de la configuration,
+  a toutes les permissions et reçoit aussi les e-mails des formulaires. Seul le propriétaire principal peut le retirer.
+- **Discrétion du propriétaire principal** : son compte n'apparaît pas aux autres membres (page Équipe, « Invité par »,
+  listes d'auteurs) ; ses actions et ses articles sont signés « L'équipe Keckson Media » / « Rédaction Keckson Media ».
 
 ## Inviter quelqu'un par WhatsApp
 

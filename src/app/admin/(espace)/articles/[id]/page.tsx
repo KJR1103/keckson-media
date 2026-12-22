@@ -54,7 +54,10 @@ export default async function EditArticle({ params, searchParams }: { params: Pr
     review_note: string | null; reviewer_name: string | null; created_at: Date; submitted_at: Date | null; published_at: Date | null;
     revision: Revision | null; revision_status: string | null; revision_at: Date | null; revision_note: string | null; reviser_name: string | null;
   }[]>`
-    SELECT a.*, u.name AS author_name, r.name AS reviewer_name, v.name AS reviser_name
+    SELECT a.*,
+      CASE WHEN u.is_owner AND ${!user.isMainOwner} THEN 'Rédaction Keckson Media' ELSE u.name END AS author_name,
+      CASE WHEN r.is_owner AND ${!user.isMainOwner} THEN 'Keckson Media' ELSE r.name END AS reviewer_name,
+      CASE WHEN v.is_owner AND ${!user.isMainOwner} THEN 'Rédaction Keckson Media' ELSE v.name END AS reviser_name
     FROM articles a LEFT JOIN users u ON u.id = a.author_id LEFT JOIN users r ON r.id = a.reviewer_id
       LEFT JOIN users v ON v.id = a.revision_by
     WHERE a.id = ${Number(id) || 0}
@@ -74,7 +77,7 @@ export default async function EditArticle({ params, searchParams }: { params: Pr
   const videos = (await getChannelVideos()) ?? [];
   const advanced = canPublish && can(user, "articles.all")
     ? {
-        authors: await sql<{ id: number; name: string }[]>`SELECT id, name FROM users WHERE active OR id = ${article.author_id} ORDER BY name`,
+        authors: await sql<{ id: number; name: string }[]>`SELECT id, CASE WHEN is_owner AND ${!user.isMainOwner} THEN 'Rédaction Keckson Media' ELSE name END AS name FROM users WHERE active OR id = ${article.author_id} ORDER BY name`,
         slug: article.slug,
         authorId: article.author_id,
         publishedAt: article.published_at ? article.published_at.toISOString().slice(0, 16) : "",

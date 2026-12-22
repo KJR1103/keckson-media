@@ -56,7 +56,8 @@ export interface Talent {
 }
 
 const ARTICLE_COLUMNS = `a.id, a.slug, a.title, a.excerpt, a.content, a.category, a.cover_url, a.video_url,
-  a.youtube_id, a.status, a.featured, a.author_id, u.name AS author_name, a.review_note,
+  a.youtube_id, a.status, a.featured, a.author_id,
+  CASE WHEN u.is_owner THEN 'Rédaction Keckson Media' ELSE u.name END AS author_name, a.review_note,
   a.created_at, a.updated_at, a.submitted_at, a.published_at`;
 
 export async function getPublishedArticles({ category, limit = 24 }: { category?: string; limit?: number } = {}) {

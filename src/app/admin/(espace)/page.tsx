@@ -26,7 +26,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     FROM articles ${mine}
   `;
   const queue = await sql<{ id: number; title: string; category: string; status: string; author_name: string | null; updated_at: Date }[]>`
-    SELECT a.id, a.title, a.category, CASE WHEN a.revision_status = 'en_attente' AND a.status = 'publie' THEN 'modif' ELSE a.status END AS status, u.name AS author_name, GREATEST(a.updated_at, a.revision_at) AS updated_at
+    SELECT a.id, a.title, a.category, CASE WHEN a.revision_status = 'en_attente' AND a.status = 'publie' THEN 'modif' ELSE a.status END AS status, CASE WHEN u.is_owner AND ${!user.isMainOwner} THEN 'Rédaction Keckson Media' ELSE u.name END AS author_name, GREATEST(a.updated_at, a.revision_at) AS updated_at
     FROM articles a LEFT JOIN users u ON u.id = a.author_id
     ${isAdmin ? sql`WHERE (a.status = 'en_attente' OR a.revision_status = 'en_attente') ${seeAll ? sql`` : sql`AND a.author_id = ${user.id}`}` : sql`WHERE a.author_id = ${user.id}`}
     ORDER BY a.updated_at DESC LIMIT 8
@@ -34,7 +34,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   // Articles en ligne, modifiables directement depuis le tableau de bord.
   const online = isAdmin
     ? await sql<{ id: number; title: string; slug: string; category: string; author_name: string | null; published_at: Date | null; revision_status: string | null }[]>`
-        SELECT a.id, a.title, a.slug, a.category, u.name AS author_name, a.published_at, a.revision_status
+        SELECT a.id, a.title, a.slug, a.category, CASE WHEN u.is_owner AND ${!user.isMainOwner} THEN 'Rédaction Keckson Media' ELSE u.name END AS author_name, a.published_at, a.revision_status
         FROM articles a LEFT JOIN users u ON u.id = a.author_id
         WHERE a.status = 'publie' ${seeAll ? sql`` : sql`AND a.author_id = ${user.id}`}
         ORDER BY a.published_at DESC NULLS LAST LIMIT 8

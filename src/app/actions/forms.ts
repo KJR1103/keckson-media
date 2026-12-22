@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db, isDbConfigured } from "@/lib/server/db";
-import { sendMail, inboxAddress } from "@/lib/server/mailer";
+import { sendMail, teamInboxes } from "@/lib/server/mailer";
 import { renderEmail, INLINE_BASE } from "@/lib/server/email-template";
 import { saveUpload, IMAGE_TYPES } from "@/lib/server/storage";
 import { EMAIL_RE, field, looksLikeSpam, normalizeUrl, rateLimited } from "@/lib/server/form-guard";
@@ -138,7 +138,7 @@ export async function submitTalent(_prev: FormState, formData: FormData): Promis
   });
 
   const mailed = await sendMail({
-    to: inboxAddress(),
+    to: await teamInboxes(),
     subject: `🎤 ${isReco ? "Talent recommandé" : "Candidature talent"} — ${data.artist_name} (${data.discipline})`,
     html,
     text,
@@ -245,7 +245,7 @@ export async function submitPartnerRequest(_prev: FormState, formData: FormData)
   });
 
   const mailed = await sendMail({
-    to: inboxAddress(),
+    to: await teamInboxes(),
     subject: `🤝 Partenariat — ${data.company} (${data.partnership_type})`,
     html,
     text,
@@ -310,7 +310,7 @@ export async function submitContact(_prev: FormState, formData: FormData): Promi
     cta: { label: `Répondre à ${data.name}`, url: `mailto:${data.email}` },
   });
   const mailed = await sendMail({
-    to: inboxAddress(),
+    to: await teamInboxes(),
     subject: `✉️ Contact — ${data.subject || data.name}`,
     html,
     text,

@@ -18,7 +18,7 @@ import {
   type SessionUser,
 } from "@/lib/server/auth";
 import { isPermission, ROLE_DEFAULTS, type Permission } from "@/lib/permissions";
-import { sendMail, sendMailResult, inboxAddress } from "@/lib/server/mailer";
+import { sendMail, sendMailResult, teamInboxes } from "@/lib/server/mailer";
 import { renderEmail, INLINE_BASE } from "@/lib/server/email-template";
 import { saveUpload, IMAGE_TYPES } from "@/lib/server/storage";
 import { EMAIL_RE, field, normalizeUrl, rateLimited } from "@/lib/server/form-guard";
@@ -26,6 +26,11 @@ import { getCategory } from "@/lib/categories";
 import { slugify, youtubeIdFromUrl, isSafeUrl } from "@/lib/content";
 import type { FormState } from "@/lib/form-state";
 import { SITE_URL } from "@/lib/seo";
+
+/** Nom montré aux autres membres : le propriétaire principal apparaît comme « L'équipe Keckson Media ». */
+function publicName(user: SessionUser) {
+  return user.isMainOwner ? "L'équipe Keckson Media" : user.name;
+}
 
 function refreshPublic() {
   revalidatePath("/", "layout");
@@ -104,7 +109,7 @@ async function notifyReviewers(articleId: number, title: string, author: Session
     WHERE active = TRUE AND password_hash IS NOT NULL
       AND (is_owner OR co_owner OR 'articles.publish' = ANY(COALESCE(permissions, CASE WHEN role = 'admin' THEN ARRAY['articles.publish'] ELSE ARRAY[]::text[] END)))
   `;
-  const to = [...new Set([inboxAddress(), ...admins.map((a) => a.email)].filter(Boolean))];
+  const to = [...new Set([...(await teamInboxes()), ...admins.map((a) => a.email.toLowerCase())].filter(Boolean))];
   const { html, text } = renderEmail({
     preheader: isRevision ? `${author.name} propose une modification de « ${title} »` : `${author.name} a soumis « ${title} »`,
     badge: isRevision ? "Modification à valider" : "Article à valider",
@@ -315,7 +320,7 @@ export async function reviewArticle(formData: FormData) {
       title: article.title,
       intro: published
         ? `Bonne nouvelle ${article.author_name ?? ""} : votre article a été validé et publié sur le site.`
-        : `${admin.name} a relu votre article et vous demande quelques modifications avant publication.`,
+        : `${publicName(admin)} a relu votre article et vous demande quelques modifications avant publication.`,
       icon: published ? "check" : "article",
       accent: published ? "#18bda5" : "#f2b134",
       sections: note ? [{ heading: "Commentaire de l'administrateur", rows: [{ label: "Note", value: note, long: true }] }] : [],
@@ -373,7 +378,7 @@ async function reviewRevision(admin: SessionUser, id: number, apply: boolean, no
       title: r.title,
       intro: apply
         ? `Bonne nouvelle ${row.author_name ?? ""} : votre modification a été validée et l'article en ligne est à jour.`
-        : `${admin.name} a relu votre modification et vous demande quelques changements. La version précédente reste en ligne.`,
+        : `${publicName(admin)} a relu votre modification et vous demande quelques changements. La version précédente reste en ligne.`,
       icon: apply ? "check" : "article",
       accent: apply ? "#18bda5" : "#f2b134",
       sections: note ? [{ heading: "Commentaire de l'administrateur", rows: [{ label: "Note", value: note, long: true }] }] : [],
@@ -500,7 +505,7 @@ export async function inviteUser(_prev: InviteState, formData: FormData): Promis
     VALUES (${email}, ${name}, ${role}, NULL, ${permissions}, ${admin.id})
     RETURNING id, name, email, role
   `;
-  const { url, mailed, reason } = await sendAccessLink(user, "invitation", admin.name);
+  const { url, mailed, reason } = await sendAccessLink(user, "invitation", publicName(admin));
   revalidatePath("/admin/utilisateurs");
   return {
     ok: true,
@@ -521,7 +526,7 @@ export async function sendUserAccess(_prev: InviteState, formData: FormData): Pr
   if (!target) return { ok: false, message: "Compte introuvable." };
   if (ownerProtected(target, admin)) return { ok: false, message: "Ce compte propriétaire ne peut pas être modifié depuis votre compte." };
   const invitation = !target.password_hash;
-  const { url, mailed, reason } = await sendAccessLink(target, invitation ? "invitation" : "reset", admin.name);
+  const { url, mailed, reason } = await sendAccessLink(target, invitation ? "invitation" : "reset", publicName(admin));
   revalidatePath("/admin/utilisateurs");
   if (mailed) {
     return {

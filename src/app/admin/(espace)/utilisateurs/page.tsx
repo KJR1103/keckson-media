@@ -47,9 +47,10 @@ export default async function UsersAdmin({ searchParams }: { searchParams: Promi
     SELECT u.id, u.name, u.email, u.role, u.active, u.is_owner, u.co_owner, u.permissions, u.last_login_at, u.created_at,
       u.password_hash IS NOT NULL AS activated,
       EXISTS (SELECT 1 FROM user_tokens t WHERE t.user_id = u.id AND t.purpose = 'invitation' AND t.used_at IS NULL AND t.expires_at > NOW()) AS invite_pending,
-      i.name AS inviter,
+      CASE WHEN i.is_owner AND ${!me.isMainOwner} THEN NULL ELSE i.name END AS inviter,
       (SELECT COUNT(*) FROM articles a WHERE a.author_id = u.id)::int AS n
     FROM users u LEFT JOIN users i ON i.id = u.invited_by
+    WHERE ${me.isMainOwner} OR NOT u.is_owner
     ORDER BY u.is_owner DESC, u.co_owner DESC, u.role, u.name
   `;
   const mailOk = isMailConfigured();
@@ -94,7 +95,7 @@ export default async function UsersAdmin({ searchParams }: { searchParams: Promi
                 </div>
                 <div className="memberTags">
                   {u.is_owner && <span className="role owner">Propriétaire</span>}
-                  {u.co_owner && <span className="role owner">Copropriétaire</span>}
+                  {u.co_owner && <span className="role owner">Propriétaire</span>}
                   <span className={`role ${u.role}`}>{u.role === "admin" ? "Administrateur" : "Rédacteur"}</span>
                   <span className={`pill ${statusClass}`}>{status}</span>
                 </div>
@@ -107,7 +108,7 @@ export default async function UsersAdmin({ searchParams }: { searchParams: Promi
               </dl>
 
               {owner ? (
-                <p className="mutedText">{u.is_owner ? "Le propriétaire a toutes les permissions, en permanence." : "Copropriétaire : toutes les permissions, les statistiques et l'état de la configuration."}</p>
+                <p className="mutedText">{u.is_owner ? "Le propriétaire a toutes les permissions, en permanence." : "Propriétaire : toutes les permissions, les statistiques et l'état de la configuration."}</p>
               ) : locked ? (
                 <ul className="permRead">
                   {PERMISSIONS.map((p) => <li key={p.key} className={perms.includes(p.key) ? "ok" : "ko"}>{perms.includes(p.key) ? "✓" : "—"} {p.label}</li>)}
