@@ -3,7 +3,7 @@ import { createHash, createHmac, randomBytes, scrypt as scryptCb, timingSafeEqua
 import { promisify } from "node:util";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { db, isDbConfigured } from "./db";
+import { db, isDbConfigured, grantDesignatedCoOwners } from "./db";
 import { adminEmail } from "./settings";
 import { effectivePermissions, type Permission, type Role } from "@/lib/permissions";
 
@@ -191,6 +191,7 @@ export async function checkLogin(email: string, password: string): Promise<
 > {
   await ensureBootstrapAdmin();
   const sql = await db();
+  await grantDesignatedCoOwners(sql); // compte invité après le démarrage du site
   const [row] = await sql<(UserRow & { password_hash: string | null; active: boolean })[]>`
     SELECT id, email, name, role, permissions, is_owner, co_owner, session_version, password_hash, active
     FROM users WHERE lower(email) = ${email.trim().toLowerCase()} LIMIT 1

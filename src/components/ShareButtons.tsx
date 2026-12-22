@@ -1,8 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
-export default function ShareButtons({ url, title }: { url: string; title: string }) {
+import { SITE_URL } from "@/lib/seo";
+
+const subscribe = () => () => {};
+
+export default function ShareButtons({ path, title }: { path: string; title: string }) {
+  // Adresse réellement visitée : le lien partagé s'ouvre même si le domaine officiel n'est pas encore relié.
+  const origin = useSyncExternalStore(subscribe, () => window.location.origin, () => SITE_URL);
+  const url = `${origin}${path}`;
   const [copied, setCopied] = useState(false);
   const enc = encodeURIComponent;
   return (
