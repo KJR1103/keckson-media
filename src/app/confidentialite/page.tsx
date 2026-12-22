@@ -24,6 +24,14 @@ export default function Confidentialite() {
             Keckson Media collecte uniquement les données nécessaires au fonctionnement du site et à
             la réception de vos messages (formulaires de contact et de candidature).
           </p>
+          <h2>Mesure d'audience</h2>
+          <p>
+            Pour connaître la fréquentation du site, nous comptons les pages vues sans cookie. Sont
+            enregistrés : la page, le site d'où vient la visite, le pays, le type d'appareil, le
+            navigateur et le système. Votre adresse IP n'est pas conservée : une empreinte anonyme,
+            différente chaque jour, évite de compter deux fois la même personne. Ces mesures sont
+            effacées après 13 mois environ. Notre hébergeur Vercel réalise une mesure équivalente, également sans cookie.
+          </p>
           <h2>Utilisation des données</h2>
           <p>
             Vos données ne sont jamais vendues ni transmises à des tiers. Elles servent uniquement à

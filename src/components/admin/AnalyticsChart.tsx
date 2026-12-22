@@ -1,15 +1,14 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 export interface ChartPoint {
   t: string;
   visitors: number;
-  pageviews: number;
+  /** null : non connu pour ce jour. */
+  pageviews: number | null;
 }
 
-const W = 1000;
-const H = 280;
 const PAD = { top: 16, right: 12, bottom: 30, left: 44 };
 
 function niceMax(v: number) {
@@ -20,10 +19,25 @@ function niceMax(v: number) {
 }
 
 /** Courbe d'audience (visiteurs ou pages vues) avec infobulle au survol et au toucher. */
-export default function AnalyticsChart({ points, granularity }: { points: ChartPoint[]; granularity: "hour" | "day" | "month" }) {
+export default function AnalyticsChart({ points: all, granularity }: { points: ChartPoint[]; granularity: "hour" | "day" | "month" }) {
   const [metric, setMetric] = useState<"visitors" | "pageviews">("visitors");
+  const points = metric === "pageviews" ? all.filter((p) => p.pageviews !== null) : all;
+  const missing = points.length < all.length;
   const [hover, setHover] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  // Dessin à la taille réelle : les textes ne sont ni écrasés ni étirés, même sur téléphone.
+  const [{ w: W, h: H }, setSize] = useState({ w: 1000, h: 280 });
+  const empty = points.length === 0;
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const observer = new ResizeObserver(() => {
+      const { width, height } = svg.getBoundingClientRect();
+      if (width > 0 && height > 0) setSize({ w: Math.round(width), h: Math.round(height) });
+    });
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, [empty]);
 
   const fmt = useMemo(() => {
     const opts: Intl.DateTimeFormatOptions =
@@ -35,20 +49,21 @@ export default function AnalyticsChart({ points, granularity }: { points: ChartP
     return new Intl.DateTimeFormat("fr-FR", { ...opts, timeZone: "Africa/Conakry" });
   }, [granularity]);
 
-  if (points.length === 0) {
+  if (all.length === 0) {
     return <p className="anEmpty">Aucune visite enregistrée sur cette période.</p>;
   }
 
-  const values = points.map((p) => p[metric]);
+  const val = (p: ChartPoint) => p[metric] ?? 0;
+  const values = points.map(val);
   const max = niceMax(Math.max(...values, 1));
   const iw = W - PAD.left - PAD.right;
   const ih = H - PAD.top - PAD.bottom;
   const x = (i: number) => PAD.left + (points.length === 1 ? iw / 2 : (i / (points.length - 1)) * iw);
   const y = (v: number) => PAD.top + ih - (v / max) * ih;
-  const line = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p[metric]).toFixed(1)}`).join(" ");
+  const line = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(val(p)).toFixed(1)}`).join(" ");
   const area = `${line} L${x(points.length - 1).toFixed(1)},${PAD.top + ih} L${x(0).toFixed(1)},${PAD.top + ih} Z`;
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(max * f));
-  const labelEvery = Math.max(1, Math.ceil(points.length / 8));
+  const labelEvery = Math.max(1, Math.ceil(points.length / Math.max(3, Math.min(8, Math.floor(iw / 62)))));
 
   const onMove = (ev: React.PointerEvent<SVGSVGElement>) => {
     const svg = svgRef.current;
@@ -63,8 +78,8 @@ export default function AnalyticsChart({ points, granularity }: { points: ChartP
   return (
     <div className="anChart">
       <div className="anChartTabs" role="tablist" aria-label="Mesure affichée">
-        <button type="button" role="tab" aria-selected={metric === "visitors"} onClick={() => setMetric("visitors")}>Visiteurs</button>
-        <button type="button" role="tab" aria-selected={metric === "pageviews"} onClick={() => setMetric("pageviews")}>Pages vues</button>
+        <button type="button" role="tab" aria-selected={metric === "visitors"} onClick={() => { setHover(null); setMetric("visitors"); }}>Visiteurs</button>
+        <button type="button" role="tab" aria-selected={metric === "pageviews"} onClick={() => { setHover(null); setMetric("pageviews"); }}>Pages vues</button>
       </div>
       <div className="anChartBox">
         <svg
@@ -102,7 +117,7 @@ export default function AnalyticsChart({ points, granularity }: { points: ChartP
           {hp && hover !== null && (
             <g>
               <line x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={PAD.top + ih} className="anCursor" vectorEffect="non-scaling-stroke" />
-              <circle cx={x(hover)} cy={y(hp[metric])} r="5" className="anDot" vectorEffect="non-scaling-stroke" />
+              <circle cx={x(hover)} cy={y(val(hp))} r="5" className="anDot" vectorEffect="non-scaling-stroke" />
             </g>
           )}
         </svg>
@@ -110,10 +125,11 @@ export default function AnalyticsChart({ points, granularity }: { points: ChartP
           <div className="anTip" style={{ left: `${(x(hover) / W) * 100}%` }} role="status">
             <b>{fmt.format(new Date(hp.t))}</b>
             <span><i className="anDotV" /> {hp.visitors.toLocaleString("fr-FR")} visiteurs</span>
-            <span><i className="anDotP" /> {hp.pageviews.toLocaleString("fr-FR")} pages vues</span>
+            {hp.pageviews !== null && <span><i className="anDotP" /> {hp.pageviews.toLocaleString("fr-FR")} pages vues</span>}
           </div>
         )}
       </div>
+      {missing && <p className="anEmpty">Pages vues par jour non relevées du 18 au 22 décembre 2026 : ces jours ne sont pas tracés.</p>}
     </div>
   );
 }

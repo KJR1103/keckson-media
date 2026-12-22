@@ -1,4 +1,10 @@
-# Statistiques du site (Vercel Web Analytics)
+# Statistiques du site
+
+**Aucun réglage n'est nécessaire.** Le site compte lui-même ses pages vues (table `page_views` de la base) : sans cookie,
+sans adresse IP enregistrée, robots, aperçus Vercel et espace rédaction exclus. Les visites de plus de 400 jours sont effacées.
+
+**Option** : avec `VERCEL_API_TOKEN` (voir plus bas), la page lit plutôt Vercel Web Analytics, historique Vercel compris.
+Si Vercel ne répond pas, la page revient d'elle-même au compteur du site.
 
 La page **Espace rédaction → Statistiques** (`/admin/analytics`) affiche l'audience réelle du site, comme le tableau
 de bord Analytics de Vercel : visiteurs, pages vues, pages par visiteur (avec l'évolution par rapport à la période
@@ -14,7 +20,7 @@ Uniquement le **propriétaire** et les **copropriétaires**. Le propriétaire pr
 statistiques et l'état de la configuration et a toutes les permissions, mais ne peut pas modifier le compte du
 propriétaire principal ni nommer d'autres copropriétaires.
 
-## Mise en route (une seule fois)
+## Option : lire les chiffres de Vercel
 
 1. **Activer Web Analytics** : vercel.com → projet `keckson-media` → onglet **Analytics** → **Enable**.
    Le site envoie déjà les visites (paquet `@vercel/analytics`, sans cookie). Les pages `/admin` ne sont jamais comptées.
@@ -28,12 +34,12 @@ propriétaire principal ni nommer d'autres copropriétaires.
 
 | Variable | Obligatoire | Rôle |
 |---|---|---|
-| `VERCEL_API_TOKEN` | oui | Jeton de lecture (reste côté serveur, jamais envoyé au navigateur). |
+| `VERCEL_API_TOKEN` | pour l'option Vercel | Jeton de lecture (reste côté serveur, jamais envoyé au navigateur). |
 | `VERCEL_PROJECT_ID` | non | Fourni automatiquement par Vercel ; sinon le nom `keckson-media` est utilisé. |
 | `VERCEL_TEAM_ID` | si « projet introuvable » | Vercel → paramètres de l'équipe → General → Team ID. |
 | `VERCEL_TEAM_SLUG` | non | Alternative à `VERCEL_TEAM_ID` (nom de l'équipe dans l'URL vercel.com/<nom>). |
 
-## Bon à savoir
+## Bon à savoir (option Vercel)
 
 - Données de **production** uniquement, comptées à partir de l'activation de Web Analytics.
 - L'historique disponible dépend de la formule Vercel (formule gratuite : historique court). Une période trop longue
