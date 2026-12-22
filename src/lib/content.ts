@@ -111,6 +111,15 @@ export function parseContent(source: string): Block[] {
   return blocks;
 }
 
+/** Première photo du texte de l'article (photo seule ou galerie), ou null. */
+export function firstContentImage(source: string): string | null {
+  for (const block of parseContent(source)) {
+    if (block.t === "img") return block.src;
+    if (block.t === "gallery" && block.srcs.length) return block.srcs[0];
+  }
+  return null;
+}
+
 export function plainText(source: string) {
   return source
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "")

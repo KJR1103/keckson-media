@@ -2,6 +2,7 @@ import "server-only";
 import nodemailer from "nodemailer";
 import { EMAIL_ASSETS, type EmailAssetName } from "./email-assets";
 import { inboxEmail, smtpSettings } from "./settings";
+import { db, isDbConfigured } from "./db";
 
 export interface MailAttachment {
   filename: string;
@@ -24,6 +25,21 @@ export interface MailMessage {
 /** Adresse(s) qui reçoivent les formulaires du site. */
 export function inboxAddress() {
   return inboxEmail();
+}
+
+/** Destinataires des formulaires : la boîte du site, plus les copropriétaires actifs. */
+export async function teamInboxes(): Promise<string[]> {
+  const list = [inboxAddress()];
+  try {
+    if (isDbConfigured()) {
+      const sql = await db();
+      const rows = await sql<{ email: string }[]>`SELECT email FROM users WHERE co_owner AND active AND password_hash IS NOT NULL`;
+      list.push(...rows.map((r) => r.email));
+    }
+  } catch (error) {
+    console.error("[mail] copropriétaires non lus :", error instanceof Error ? error.message : error);
+  }
+  return [...new Set(list.filter(Boolean).map((e) => e.trim().toLowerCase()))];
 }
 
 export function isMailConfigured() {

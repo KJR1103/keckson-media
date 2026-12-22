@@ -9,6 +9,7 @@
     "email-assets": "node scripts/build-email-assets.mjs"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.9.0",
     "framer-motion": "^11.11.9",
     "next": "^16.5.0",
@@ -16,8 +17,7 @@
     "postgres": "^4.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-easy-crop": "^6.2.5",
-    "@vercel/analytics": "^2.0.1"
+    "react-easy-crop": "^6.2.5"
   },
   "devDependencies": {
     "@types/node": "^20",

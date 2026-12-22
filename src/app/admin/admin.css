@@ -350,3 +350,72 @@
 .waShare input { max-width: 260px; }
 .waBtn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; justify-self: start; background: #25d366; color: #06301a; }
 .waBtn:hover { background: #3be07a; color: #06301a; }
+
+/* ---------- Statistiques (Vercel Web Analytics) ---------- */
+.anToolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem 1.2rem; margin-bottom: 1.2rem; }
+.anPeriods { display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0.3rem; border: 1px solid var(--ln); border-radius: 999px; background: var(--sf); }
+.anPeriods a { padding: 0.4rem 0.9rem; border-radius: 999px; color: var(--gr); font-size: 0.85rem; font-weight: 600; text-decoration: none; transition: background 0.2s, color 0.2s; }
+.anPeriods a:hover { color: var(--tx); }
+.anPeriods a[aria-current="true"] { background: var(--tu); color: var(--bg); }
+.anRefresh { display: flex; align-items: center; gap: 0.7rem; color: var(--gr); }
+.anKpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.anKpi { position: relative; display: grid; gap: 0.25rem; padding: 1.1rem 1.2rem; overflow: hidden; border: 1px solid var(--ln); border-radius: 1rem; background: var(--sf); animation: anUp 0.5s ease both; }
+.anKpi:nth-child(2) { animation-delay: 0.06s; }
+.anKpi:nth-child(3) { animation-delay: 0.12s; }
+.anKpi::after { content: ""; position: absolute; inset: auto -20% -60% auto; width: 140px; height: 140px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--tu) 22%, transparent), transparent 70%); pointer-events: none; }
+.anKpiTitle { color: var(--gr); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.anKpi b { font-family: var(--font-anton), Impact, sans-serif; font-size: clamp(1.9rem, 3.4vw, 2.6rem); font-weight: 400; line-height: 1.1; }
+.anKpi small { color: var(--gr); font-size: 0.78rem; }
+.anDelta { justify-self: start; padding: 0.1rem 0.5rem; border-radius: 999px; background: color-mix(in srgb, var(--gr) 14%, transparent); color: var(--gr); font-size: 0.75rem; font-weight: 700; }
+.anDelta.up { background: color-mix(in srgb, var(--tu) 18%, transparent); color: var(--tu); }
+.anDelta.down { background: color-mix(in srgb, #e0245e 16%, transparent); color: #ff6b8f; }
+.anPanelHead { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 0.8rem; }
+.anPanelHead h2 { margin: 0; font-size: 1rem; }
+.anPanelHead span { color: var(--gr); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.anChartCard { margin-bottom: 1rem; }
+.anChart { display: grid; gap: 0.6rem; }
+.anChartTabs { display: flex; gap: 0.3rem; }
+.anChartTabs button { padding: 0.3rem 0.8rem; border: 1px solid var(--ln); border-radius: 999px; background: transparent; color: var(--gr); font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.anChartTabs button[aria-selected="true"] { border-color: var(--tu); background: color-mix(in srgb, var(--tu) 14%, transparent); color: var(--tx); }
+.anChartBox { position: relative; }
+.anChartBox svg { display: block; width: 100%; height: clamp(200px, 32vw, 300px); overflow: visible; touch-action: pan-y; }
+.anGrid { stroke: var(--ln); stroke-width: 1; stroke-dasharray: 3 5; vector-effect: non-scaling-stroke; }
+.anAxis { fill: var(--gr); font-size: 12px; }
+.anLine { fill: none; stroke: var(--tu); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.anArea { animation: anFade 0.6s ease both; }
+.anCursor { stroke: color-mix(in srgb, var(--tx) 40%, transparent); stroke-width: 1; }
+.anDot { fill: var(--bg); stroke: var(--tu); stroke-width: 3; }
+.anTip { position: absolute; top: 0; z-index: 2; display: grid; gap: 0.15rem; min-width: 150px; padding: 0.55rem 0.75rem; border: 1px solid var(--ln); border-radius: 0.6rem; background: color-mix(in srgb, var(--bg) 92%, transparent); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); font-size: 0.8rem; pointer-events: none; transform: translateX(-50%); backdrop-filter: blur(6px); }
+.anTip b::first-letter { text-transform: uppercase; }
+.anTip i { display: inline-block; width: 8px; height: 8px; margin-right: 0.25rem; border-radius: 50%; }
+.anTip i.anDotV { background: var(--tu); }
+.anTip i.anDotP { background: var(--gr); }
+.anGridPanels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.anPanel { min-width: 0; }
+.anBars { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.anBars li { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; padding: 0.45rem 0.6rem; border-radius: 0.45rem; animation: anUp 0.4s ease both; animation-delay: calc(var(--i) * 0.03s); }
+.anBars li::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w); border-radius: 0.45rem; background: color-mix(in srgb, var(--tu) 16%, transparent); transform-origin: left; animation: anGrow 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i) * 0.03s); }
+.anBars li:hover::before { background: color-mix(in srgb, var(--tu) 26%, transparent); }
+.anBarLabel { position: relative; min-width: 0; overflow: hidden; font-size: 0.88rem; text-overflow: ellipsis; white-space: nowrap; }
+.anBarLabel a { color: inherit; text-decoration: none; }
+.anBarLabel a:hover { color: var(--tu); text-decoration: underline; }
+.anBarVal { position: relative; display: grid; flex: none; justify-items: end; font-size: 0.9rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.anBarVal small { color: var(--gr); font-size: 0.7rem; font-weight: 500; }
+.anEmpty, .anNa { margin: 0; padding: 1.2rem 0; color: var(--gr); font-size: 0.88rem; text-align: center; }
+.anNa { color: #ff8aa6; }
+.anFoot { margin-top: 1.2rem; font-size: 0.8rem; }
+.anSetup h2 { margin-top: 0; }
+.anSteps { display: grid; gap: 0.7rem; margin: 1rem 0; padding-left: 1.3rem; line-height: 1.55; }
+.anSteps code, .anSetup code { padding: 0.05rem 0.35rem; border-radius: 0.3rem; background: var(--bg); font-size: 0.85em; }
+@keyframes anUp { from { opacity: 0; transform: translateY(8px); } }
+@keyframes anGrow { from { transform: scaleX(0); } }
+@keyframes anFade { from { opacity: 0; } }
+@media (max-width: 900px) { .anGridPanels { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .anKpis { grid-template-columns: 1fr 1fr; }
+  .anKpis .anKpi:last-child { grid-column: 1 / -1; }
+  .anToolbar { align-items: stretch; }
+  .anPeriods { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .anPeriods a { white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) { .anKpi, .anBars li, .anBars li::before, .anArea { animation: none; } }

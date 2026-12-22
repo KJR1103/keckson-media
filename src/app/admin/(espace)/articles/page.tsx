@@ -23,7 +23,7 @@ export default async function ArticlesAdmin({ searchParams }: { searchParams: Pr
   const sql = await db();
   const filter = FILTERS.some((f) => f.key === statut) ? statut : "";
   const rows = await sql<{ id: number; title: string; slug: string; category: string; status: string; author_name: string | null; updated_at: Date; featured: boolean; revision_status: string | null }[]>`
-    SELECT a.id, a.title, a.slug, a.category, a.status, a.featured, u.name AS author_name, a.updated_at, a.revision_status
+    SELECT a.id, a.title, a.slug, a.category, a.status, a.featured, CASE WHEN u.is_owner AND ${!user.isMainOwner} THEN 'Rédaction Keckson Media' ELSE u.name END AS author_name, a.updated_at, a.revision_status
     FROM articles a LEFT JOIN users u ON u.id = a.author_id
     WHERE TRUE
       ${seeAll ? sql`` : sql`AND a.author_id = ${user.id}`}

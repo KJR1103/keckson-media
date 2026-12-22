@@ -21,7 +21,7 @@ export default async function EspaceLayout({ children }: { children: React.React
   const items: NavItem[] = [
     { href: "/admin", label: "Tableau de bord", icon: "◧" },
     ...(user.isOwner ? [
-      { href: "/admin/analytics", label: "Audience", icon: "◉" },
+      { href: "/admin/analytics", label: "Statistiques", icon: "▤" },
       { href: "/admin/seo", label: "SEO & visibilité", icon: "⌕" },
     ] : []),
     { href: "/admin/articles", label: seeAll ? "Articles" : "Mes articles", icon: "✎", badge: can(user, "articles.publish") && seeAll ? counts.pending : undefined },

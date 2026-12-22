@@ -142,6 +142,17 @@ Aucun logo d'exemple ni emplacement « votre logo ici » : tant qu'aucun partena
 - **Réglages avancés (administrateurs)** : dans l'éditeur, panneau « Réglages avancés » pour changer l'**auteur affiché**,
   la **date de publication** et l'**adresse (URL)** de l'article. Une ancienne adresse redirige automatiquement vers la nouvelle.
 
+## Statistiques et copropriétaire
+
+- **Statistiques** (menu de l'espace rédaction, visible par le propriétaire et les copropriétaires) : visiteurs, pages
+  vues, évolution, pages, sources, pays, appareils… lus chez Vercel Web Analytics. Mise en route : voir
+  [ANALYTICS_SETUP.md](ANALYTICS_SETUP.md) (activer Analytics, créer le jeton `VERCEL_API_TOKEN`, redéployer).
+- **Accès propriétaire** : dans **Équipe**, le propriétaire principal clique sur **★ Donner l'accès propriétaire** sur la
+  fiche d'un administrateur. Il reçoit le badge **Propriétaire**, voit les statistiques et l'état de la configuration,
+  a toutes les permissions et reçoit aussi les e-mails des formulaires. Seul le propriétaire principal peut le retirer.
+- **Discrétion du propriétaire principal** : son compte n'apparaît pas aux autres membres (page Équipe, « Invité par »,
+  listes d'auteurs) ; ses actions et ses articles sont signés « L'équipe Keckson Media » / « Rédaction Keckson Media ».
+
 ## Inviter quelqu'un par WhatsApp
 
 Dans **Équipe → Inviter un membre** : nom, e-mail, et **numéro WhatsApp** (facultatif). Après **Envoyer l'invitation**,
@@ -196,6 +207,7 @@ La page de connexion indique la cause exacte :
 
 | Variable | Utilité |
 |---|---|
+| `VERCEL_API_TOKEN` | Jeton de lecture des statistiques Vercel (voir ANALYTICS_SETUP.md). |
 | `NEXT_PUBLIC_SITE_URL` | Adresse publique du site, ex. `https://www.kecksonmedia.com` (liens des e-mails et de WhatsApp). |
 | `AUTH_SECRET` | Clé de sécurité des sessions (une longue chaîne aléatoire). Sans elle, une clé est dérivée automatiquement. |
 | `MAIL_TO` | Recevoir les formulaires sur une autre adresse que renekaba1103@gmail.com. |

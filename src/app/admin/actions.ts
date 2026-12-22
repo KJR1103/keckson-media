@@ -18,7 +18,7 @@ import {
   type SessionUser,
 } from "@/lib/server/auth";
 import { isPermission, ROLE_DEFAULTS, type Permission } from "@/lib/permissions";
-import { sendMail, sendMailResult, inboxAddress } from "@/lib/server/mailer";
+import { sendMail, sendMailResult, teamInboxes } from "@/lib/server/mailer";
 import { renderEmail, INLINE_BASE } from "@/lib/server/email-template";
 import { saveUpload, IMAGE_TYPES } from "@/lib/server/storage";
 import { EMAIL_RE, field, normalizeUrl, rateLimited } from "@/lib/server/form-guard";
@@ -26,6 +26,11 @@ import { getCategory } from "@/lib/categories";
 import { slugify, youtubeIdFromUrl, isSafeUrl } from "@/lib/content";
 import type { FormState } from "@/lib/form-state";
 import { SITE_URL } from "@/lib/seo";
+
+/** Nom montré aux autres membres : le propriétaire principal apparaît comme « L'équipe Keckson Media ». */
+function publicName(user: SessionUser) {
+  return user.isMainOwner ? "L'équipe Keckson Media" : user.name;
+}
 
 function refreshPublic() {
   revalidatePath("/", "layout");
@@ -102,9 +107,9 @@ async function notifyReviewers(articleId: number, title: string, author: Session
   const admins = await sql<{ email: string }[]>`
     SELECT email FROM users
     WHERE active = TRUE AND password_hash IS NOT NULL
-      AND (is_owner OR 'articles.publish' = ANY(COALESCE(permissions, CASE WHEN role = 'admin' THEN ARRAY['articles.publish'] ELSE ARRAY[]::text[] END)))
+      AND (is_owner OR co_owner OR 'articles.publish' = ANY(COALESCE(permissions, CASE WHEN role = 'admin' THEN ARRAY['articles.publish'] ELSE ARRAY[]::text[] END)))
   `;
-  const to = [...new Set([inboxAddress(), ...admins.map((a) => a.email)].filter(Boolean))];
+  const to = [...new Set([...(await teamInboxes()), ...admins.map((a) => a.email.toLowerCase())].filter(Boolean))];
   const { html, text } = renderEmail({
     preheader: isRevision ? `${author.name} propose une modification de « ${title} »` : `${author.name} a soumis « ${title} »`,
     badge: isRevision ? "Modification à valider" : "Article à valider",
@@ -315,7 +320,7 @@ export async function reviewArticle(formData: FormData) {
       title: article.title,
       intro: published
         ? `Bonne nouvelle ${article.author_name ?? ""} : votre article a été validé et publié sur le site.`
-        : `${admin.name} a relu votre article et vous demande quelques modifications avant publication.`,
+        : `${publicName(admin)} a relu votre article et vous demande quelques modifications avant publication.`,
       icon: published ? "check" : "article",
       accent: published ? "#18bda5" : "#f2b134",
       sections: note ? [{ heading: "Commentaire de l'administrateur", rows: [{ label: "Note", value: note, long: true }] }] : [],
@@ -373,7 +378,7 @@ async function reviewRevision(admin: SessionUser, id: number, apply: boolean, no
       title: r.title,
       intro: apply
         ? `Bonne nouvelle ${row.author_name ?? ""} : votre modification a été validée et l'article en ligne est à jour.`
-        : `${admin.name} a relu votre modification et vous demande quelques changements. La version précédente reste en ligne.`,
+        : `${publicName(admin)} a relu votre modification et vous demande quelques changements. La version précédente reste en ligne.`,
       icon: apply ? "check" : "article",
       accent: apply ? "#18bda5" : "#f2b134",
       sections: note ? [{ heading: "Commentaire de l'administrateur", rows: [{ label: "Note", value: note, long: true }] }] : [],
@@ -500,7 +505,7 @@ export async function inviteUser(_prev: InviteState, formData: FormData): Promis
     VALUES (${email}, ${name}, ${role}, NULL, ${permissions}, ${admin.id})
     RETURNING id, name, email, role
   `;
-  const { url, mailed, reason } = await sendAccessLink(user, "invitation", admin.name);
+  const { url, mailed, reason } = await sendAccessLink(user, "invitation", publicName(admin));
   revalidatePath("/admin/utilisateurs");
   return {
     ok: true,
@@ -519,9 +524,9 @@ export async function sendUserAccess(_prev: InviteState, formData: FormData): Pr
   const admin = await requireUser("team");
   const target = await loadTarget(Number(formData.get("id")));
   if (!target) return { ok: false, message: "Compte introuvable." };
-  if (target.is_owner && !admin.isOwner) return { ok: false, message: "Le compte propriétaire ne peut être modifié que par son titulaire." };
+  if (ownerProtected(target, admin)) return { ok: false, message: "Ce compte propriétaire ne peut pas être modifié depuis votre compte." };
   const invitation = !target.password_hash;
-  const { url, mailed, reason } = await sendAccessLink(target, invitation ? "invitation" : "reset", admin.name);
+  const { url, mailed, reason } = await sendAccessLink(target, invitation ? "invitation" : "reset", publicName(admin));
   revalidatePath("/admin/utilisateurs");
   if (mailed) {
     return {
@@ -567,10 +572,15 @@ export async function sendTestMail(_prev: InviteState, _formData: FormData): Pro
 
 async function loadTarget(id: number) {
   const sql = await db();
-  const [target] = await sql<{ id: number; name: string; email: string; role: string; is_owner: boolean; password_hash: string | null }[]>`
-    SELECT id, name, email, role, is_owner, password_hash FROM users WHERE id = ${id}
+  const [target] = await sql<{ id: number; name: string; email: string; role: string; is_owner: boolean; co_owner: boolean; active: boolean; password_hash: string | null }[]>`
+    SELECT id, name, email, role, is_owner, co_owner, active, password_hash FROM users WHERE id = ${id}
   `;
   return target;
+}
+
+/** Le propriétaire principal n'est modifiable que par lui-même ; un copropriétaire seulement par un propriétaire. */
+function ownerProtected(target: { is_owner: boolean; co_owner: boolean }, admin: SessionUser) {
+  return (target.is_owner && !admin.isMainOwner) || (target.co_owner && !admin.isOwner);
 }
 
 export async function updateUser(formData: FormData) {
@@ -580,7 +590,7 @@ export async function updateUser(formData: FormData) {
   const op = field(formData, "op", 20);
   const target = await loadTarget(id);
   if (!target) redirect("/admin/utilisateurs");
-  if (target.is_owner && !admin.isOwner) redirect("/admin/utilisateurs?err=proprio");
+  if (ownerProtected(target, admin)) redirect("/admin/utilisateurs?err=proprio");
   if (id === admin.id && op !== "reset") redirect("/admin/utilisateurs?err=soi");
 
   let msg = "ok";
@@ -590,8 +600,16 @@ export async function updateUser(formData: FormData) {
   }
   if (op === "role") {
     const next = target.role === "admin" ? "redacteur" : "admin";
-    // Changer de rôle applique les permissions par défaut du nouveau rôle.
-    await sql`UPDATE users SET role = ${next}, permissions = ${ROLE_DEFAULTS[next]} WHERE id = ${id}`;
+    // Changer de rôle applique les permissions par défaut du nouveau rôle ; un rédacteur ne peut pas être copropriétaire.
+    if (target.co_owner && !admin.isMainOwner) redirect("/admin/utilisateurs?err=proprio");
+    await sql`UPDATE users SET role = ${next}, permissions = ${ROLE_DEFAULTS[next]}, co_owner = co_owner AND ${next === "admin"} WHERE id = ${id}`;
+  }
+  if (op === "coowner") {
+    // Seul le propriétaire principal nomme ou retire un copropriétaire, et seulement parmi les administrateurs actifs.
+    if (!admin.isMainOwner) redirect("/admin/utilisateurs?err=proprio");
+    if (!target.co_owner && (target.role !== "admin" || !target.active || !target.password_hash)) redirect("/admin/utilisateurs?err=coproprio");
+    await sql`UPDATE users SET co_owner = NOT co_owner WHERE id = ${id}`;
+    msg = target.co_owner ? "coproprioko" : "coproprio";
   }
   if (op === "permissions") {
     await sql`UPDATE users SET permissions = ${readPermissions(formData)} WHERE id = ${id}`;

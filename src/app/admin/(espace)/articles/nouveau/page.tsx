@@ -13,7 +13,7 @@ export default async function NewArticle() {
   const advanced =
     can(user, "articles.publish") && can(user, "articles.all")
       ? {
-          authors: await sql<{ id: number; name: string }[]>`SELECT id, name FROM users WHERE active ORDER BY name`,
+          authors: await sql<{ id: number; name: string }[]>`SELECT id, CASE WHEN is_owner AND ${!user.isMainOwner} THEN 'Rédaction Keckson Media' ELSE name END AS name FROM users WHERE active ORDER BY name`,
           slug: "",
           authorId: user.id,
           publishedAt: "",
