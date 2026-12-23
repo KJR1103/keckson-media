@@ -106,7 +106,7 @@ export default function AnalyticsChart({ points: all, granularity }: { points: C
           ))}
           {points.map((p, i) =>
             // Dates régulières, plus la dernière seulement si elle ne touche pas la précédente.
-            i % labelEvery === 0 || (i === points.length - 1 && i % labelEvery >= labelEvery / 2) ? (
+            i % labelEvery === 0 || (i === points.length - 1 && ((i % labelEvery) * iw) / (points.length - 1) >= 75) ? (
               <text key={p.t} x={x(i)} y={H - 8} className="anAxis" textAnchor={i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"}>
                 {axisFmt.format(new Date(p.t))}
               </text>

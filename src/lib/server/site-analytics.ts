@@ -143,7 +143,7 @@ export async function getSiteReport(periodKey: Period): Promise<SiteReport> {
           SELECT COALESCE(${col}, '') AS key, COUNT(DISTINCT visitor)::int AS visitors, COUNT(*)::int AS pageviews
           FROM page_views
           WHERE at >= ${start} AND at <= ${now} ${dim === "referrerHostname" ? sql`AND referrer IS DISTINCT FROM ''` : sql``}
-          GROUP BY 1 ORDER BY 2 DESC, 3 DESC, 1 LIMIT 60`),
+          GROUP BY 1 ORDER BY 2 DESC, 3 DESC, 1 LIMIT ${dim === "country" ? 300 : 60}`),
       ];
     });
 
@@ -187,10 +187,5 @@ export async function getSiteReport(periodKey: Period): Promise<SiteReport> {
     history: null,
     firstView: meta.first?.toISOString() ?? null,
   };
-  const merged = withVercelHistory(report, period.key);
-  for (const dim of Object.keys(merged.breakdowns) as Dimension[]) {
-    const s = merged.breakdowns[dim];
-    if (s.ok) merged.breakdowns[dim] = { ok: true, data: s.data.slice(0, dim === "requestPath" ? 15 : 10) };
-  }
-  return merged;
+  return withVercelHistory(report, period.key);
 }

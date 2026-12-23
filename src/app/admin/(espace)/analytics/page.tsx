@@ -57,38 +57,52 @@ function Unavailable({ error }: { error: string }) {
   return <p className="anNa">Non disponible — {error}</p>;
 }
 
+/** Lignes visibles avant « Voir tout ». */
+const PREVIEW = 6;
+
 function Panel({ title, dim, section, linkPaths, total }: { title: string; dim: Dimension | "event"; section: Section<Row[]>; linkPaths?: boolean; /** Total des visiteurs : affiche des pourcentages. */ total?: number }) {
+  const rows = section.ok ? section.data : [];
+  const max = Math.max(...rows.map((r) => r.visitors), 1);
+  const list = (items: Row[]) => (
+    <ol className="anBars">
+      {items.map((r, i) => (
+        <li key={`${r.key}-${i}`} style={{ "--w": `${Math.max(2, (r.visitors / max) * 100)}%`, "--i": Math.min(i, 10) } as React.CSSProperties}>
+          <span className="anBarLabel" title={r.key}>
+            {linkPaths && r.key.startsWith("/") ? (
+              <a href={r.key} target="_blank" rel="noopener noreferrer">{r.key}</a>
+            ) : dim === "country" && r.key === "Others" ? (
+              "🌍 Autres pays"
+            ) : (
+              label(dim, r.key)
+            )}
+          </span>
+          {total ? <span className="anPct">{Math.min(100, Math.round((r.visitors / total) * 100))} %</span> : null}
+          <b className="anNum">{nf.format(r.visitors)}</b>
+          <span className="anNum" title={r.pageviews === null ? "Pages vues non relevées" : undefined}>{r.pageviews === null ? "—" : nf.format(r.pageviews)}</span>
+        </li>
+      ))}
+    </ol>
+  );
   return (
     <section className="admCard anPanel">
       <div className="anPanelHead">
         <h2>{title}</h2>
-        <span>Visiteurs</span>
+        {rows.length > 0 && <div className="anCols"><span>Visiteurs</span><span>Vues</span></div>}
       </div>
       {!section.ok ? (
         <Unavailable error={section.error} />
-      ) : section.data.length === 0 ? (
+      ) : rows.length === 0 ? (
         <p className="anEmpty">{dim === "event" ? "Aucun événement personnalisé sur cette période." : "Aucune donnée sur cette période."}</p>
       ) : (
-        <ol className="anBars">
-          {(() => {
-            const max = Math.max(...section.data.map((r) => r.visitors), 1);
-            return section.data.map((r, i) => (
-              <li key={`${r.key}-${i}`} style={{ "--w": `${Math.max(2, (r.visitors / max) * 100)}%`, "--i": i } as React.CSSProperties}>
-                <span className="anBarLabel" title={r.key}>
-                  {linkPaths && r.key.startsWith("/") ? (
-                    <a href={r.key} target="_blank" rel="noopener noreferrer">{r.key}</a>
-                  ) : (
-                    label(dim, r.key)
-                  )}
-                </span>
-                <span className="anBarVal">
-                  {total ? `${Math.min(100, Math.round((r.visitors / total) * 100))} %` : nf.format(r.visitors)}
-                  <small>{total ? `${nf.format(r.visitors)} visiteur${r.visitors > 1 ? "s" : ""}` : r.pageviews === null ? "visiteurs" : `${nf.format(r.pageviews)} vue${r.pageviews > 1 ? "s" : ""}`}</small>
-                </span>
-              </li>
-            ));
-          })()}
-        </ol>
+        <>
+          {list(rows.slice(0, PREVIEW))}
+          {rows.length > PREVIEW && (
+            <details className="anMore">
+              <summary><span className="more">Voir tout ({rows.length})</span><span className="less">Réduire</span></summary>
+              {list(rows.slice(PREVIEW))}
+            </details>
+          )}
+        </>
       )}
     </section>
   );
