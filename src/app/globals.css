@@ -1538,9 +1538,9 @@ a:hover {
 }
 
 .partnersInner { display: grid; gap: 1.75rem; }
-/* Même bande juste sous le menu de l'accueil : marges resserrées pour garder la zone « À la une » visible. */
-.partnersTop { margin-top: 0; padding: 1.25rem 0 1rem; border-top: 0; border-bottom: 1px solid var(--ln); }
-.partnersTop .partnersInner { gap: 0.6rem; }
+/* Logos défilants de l'accueil, sous « Dernière minute » : une petite phrase puis la bannière. */
+.partnersTop { padding-top: 1.75rem; }
+.partnersTop .kickLine { display: block; margin: 0 0 0.5rem; }
 .partnersHead h2 { margin-top: 0.3rem; font-size: clamp(1.7rem, 3vw, 2.3rem); }
 
 .marquee { overflow: hidden; padding-block: 10px; mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
