@@ -1537,6 +1537,9 @@ a:hover {
     var(--bg);
 }
 
+/* Même bande en haut de l'accueil, collée au bandeau des actualités. */
+.partnersTop { margin-top: 0; border-top: 0; border-bottom: 1px solid var(--ln); }
+
 .partnersInner { display: grid; gap: 1.75rem; }
 .partnersHead h2 { margin-top: 0.3rem; font-size: clamp(1.7rem, 3vw, 2.3rem); }
 
