@@ -3,6 +3,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Hero from "@/components/Hero";
 import Ticker from "@/components/Ticker";
+import { PartnersTopBand } from "@/components/PartnersBand";
 import { Section, EmptyState } from "@/components/Section";
 import { FeedUnavailable, VideoCard16x9, WatchButton } from "@/components/VideoCards";
 import Thumb from "@/components/Thumb";
@@ -79,6 +80,7 @@ export default async function Home() {
       ) : (
         <Ticker items={tickerItems} />
       )}
+      <PartnersTopBand />
       <main className="w" id="main-content">
         <Section kicker="À la une" title="Actualités" href="/actualites" linkLabel="Toutes les actualités">
           <CategoryNav />
