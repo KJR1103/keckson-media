@@ -1538,9 +1538,8 @@ a:hover {
 }
 
 .partnersInner { display: grid; gap: 1.75rem; }
-/* Logos défilants de l'accueil, sous « Dernière minute » : une petite phrase puis la bannière. */
-.partnersTop { padding-top: 1.75rem; }
-.partnersTop .kickLine { display: block; margin: 0 0 0.5rem; }
+/* Même bande sur l'accueil, collée sous « Dernière minute ». */
+.partnersTop { margin-top: 0; border-top: 0; border-bottom: 1px solid var(--ln); }
 .partnersHead h2 { margin-top: 0.3rem; font-size: clamp(1.7rem, 3vw, 2.3rem); }
 
 .marquee { overflow: hidden; padding-block: 10px; mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
