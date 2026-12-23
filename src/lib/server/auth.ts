@@ -27,7 +27,8 @@ export const SESSION_COOKIE = "km_session";
 const SESSION_DAYS = 7;
 export const MIN_PASSWORD = 8;
 
-function secret() {
+/** Clé serveur (sessions, empreintes anonymes des visites). */
+export function secret() {
   const value = process.env.AUTH_SECRET;
   if (value && value.length >= 16) return value;
   // Sans AUTH_SECRET : clé dérivée de secrets déjà présents côté serveur (jamais exposés au navigateur).

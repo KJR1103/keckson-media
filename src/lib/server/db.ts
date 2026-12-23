@@ -148,6 +148,21 @@ CREATE TABLE IF NOT EXISTS contact_messages (
   message TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Pages vues (mesure d'audience intégrée, sans cookie ni adresse IP).
+CREATE TABLE IF NOT EXISTS page_views (
+  id BIGSERIAL PRIMARY KEY,
+  at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  visitor TEXT NOT NULL,
+  path TEXT NOT NULL,
+  referrer TEXT,
+  country TEXT,
+  device TEXT,
+  browser TEXT,
+  os TEXT
+);
+CREATE INDEX IF NOT EXISTS page_views_at_idx ON page_views (at);
+CREATE INDEX IF NOT EXISTS page_views_visitor_idx ON page_views (visitor, at);
 `;
 
 async function createSchema(attempt = 0): Promise<void> {

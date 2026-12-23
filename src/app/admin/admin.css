@@ -358,6 +358,8 @@
 .anPeriods a:hover { color: var(--tx); }
 .anPeriods a[aria-current="true"] { background: var(--tu); color: var(--bg); }
 .anRefresh { display: flex; align-items: center; gap: 0.7rem; color: var(--gr); }
+.anOnline { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.9rem; border: 1px solid var(--ln); border-radius: 999px; font-size: 0.88rem; font-weight: 700; }
+.anOnline i { width: 9px; height: 9px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 0 4px color-mix(in srgb, #3ddc84 22%, transparent); }
 .anKpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
 .anKpi { position: relative; display: grid; gap: 0.25rem; padding: 1.1rem 1.2rem; overflow: hidden; border: 1px solid var(--ln); border-radius: 1rem; background: var(--sf); animation: anUp 0.5s ease both; }
 .anKpi:nth-child(2) { animation-delay: 0.06s; }

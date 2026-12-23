@@ -24,11 +24,16 @@ export interface Metrics {
   visitors: number;
   pageviews: number;
 }
-export interface Point extends Metrics {
+/** Pages vues : null quand elles ne sont pas connues à ce niveau de détail. */
+export interface Point {
   t: string;
+  visitors: number;
+  pageviews: number | null;
 }
-export interface Row extends Metrics {
+export interface Row {
   key: string;
+  visitors: number;
+  pageviews: number | null;
 }
 
 export type Section<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -149,7 +154,7 @@ export async function getAnalyticsReport(periodKey: Period, fresh = false): Prom
         const { data } = await call("visits/aggregate", { ...range, by: dim, limit: dim === "requestPath" ? 15 : 10 });
         return ((data as Record<string, unknown>[]) ?? [])
           .map((r) => ({ key: String(r[dim] ?? ""), ...metrics(r) }))
-          .sort((a, b) => b.visitors - a.visitors || b.pageviews - a.pageviews);
+          .sort((a, b) => b.visitors - a.visitors || num(b.pageviews) - num(a.pageviews));
       })
     ),
   ]);

@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/server/auth";
 import AnalyticsChart from "@/components/admin/AnalyticsChart";
 import {
-  analyticsConfig,
   getAnalyticsReport,
   isAnalyticsConfigured,
   PERIODS,
@@ -13,6 +12,7 @@ import {
   type Row,
   type Section,
 } from "@/lib/server/vercel-analytics";
+import { getSiteReport, type SiteReport } from "@/lib/server/site-analytics";
 
 export const metadata = { title: "Statistiques" };
 export const dynamic = "force-dynamic";
@@ -57,7 +57,7 @@ function Unavailable({ error }: { error: string }) {
   return <p className="anNa">Non disponible — {error}</p>;
 }
 
-function Panel({ title, dim, section, linkPaths }: { title: string; dim: Dimension | "event"; section: Section<Row[]>; linkPaths?: boolean }) {
+function Panel({ title, dim, section, linkPaths, total }: { title: string; dim: Dimension | "event"; section: Section<Row[]>; linkPaths?: boolean; /** Total des visiteurs : affiche des pourcentages. */ total?: number }) {
   return (
     <section className="admCard anPanel">
       <div className="anPanelHead">
@@ -82,8 +82,8 @@ function Panel({ title, dim, section, linkPaths }: { title: string; dim: Dimensi
                   )}
                 </span>
                 <span className="anBarVal">
-                  {nf.format(r.visitors)}
-                  <small>{nf.format(r.pageviews)} vues</small>
+                  {total ? `${Math.min(100, Math.round((r.visitors / total) * 100))} %` : nf.format(r.visitors)}
+                  <small>{total ? `${nf.format(r.visitors)} visiteur${r.visitors > 1 ? "s" : ""}` : r.pageviews === null ? "visiteurs" : `${nf.format(r.pageviews)} vue${r.pageviews > 1 ? "s" : ""}`}</small>
                 </span>
               </li>
             ));
@@ -105,68 +105,35 @@ function Kpi({ title, value, before, hint }: { title: string; value: number | nu
   );
 }
 
-function SetupGuide() {
-  const cfg = analyticsConfig();
-  return (
-    <section className="admCard anSetup">
-      <h2>Brancher les statistiques Vercel</h2>
-      <p className="mutedText">
-        Le site envoie déjà ses visites à Vercel Web Analytics (sans cookie, espace rédaction exclu). Pour les afficher ici, il
-        reste deux réglages à faire une seule fois dans Vercel :
-      </p>
-      <ol className="anSteps">
-        <li>
-          <b>Activer Web Analytics</b> : vercel.com → projet <code>keckson-media</code> → onglet <b>Analytics</b> → <b>Enable</b>.
-        </li>
-        <li>
-          <b>Créer un jeton de lecture</b> : vercel.com/account/tokens → <b>Create</b> → nom <code>statistiques-site</code>, scope : l&apos;équipe
-          qui contient le projet, expiration : <i>No expiration</i> (ou 1 an) → <b>Create</b>, puis copiez le jeton.
-        </li>
-        <li>
-          <b>L&apos;ajouter au projet</b> : projet → <b>Settings → Environment Variables</b> → Key <code>VERCEL_API_TOKEN</code>, Value : le jeton,
-          environnement <i>Production</i> → <b>Save</b>.
-        </li>
-        <li>
-          <b>Redéployer</b> : <b>Deployments → ⋯ → Redeploy</b>. Les chiffres apparaissent ici (les visites sont comptées à partir de l&apos;activation).
-        </li>
-      </ol>
-      <p className="mutedText">
-        Projet interrogé : <code>{cfg.projectId}</code>
-        {cfg.teamId ? <> · équipe <code>{cfg.teamId}</code></> : null}. En cas d&apos;erreur « projet introuvable », ajoutez aussi la variable
-        <code> VERCEL_TEAM_ID</code> (Vercel → Settings de l&apos;équipe → General → Team ID).
-      </p>
-    </section>
-  );
-}
-
 export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<{ periode?: string; actualiser?: string }> }) {
   const user = await requireUser();
   if (!user.isOwner) redirect("/admin");
   const { periode, actualiser } = await searchParams;
-  const period = (PERIODS.some((p) => p.key === periode) ? periode : "30j") as Period;
+  const period = (PERIODS.some((p) => p.key === periode) ? periode : "7j") as Period;
+
+  // Avec un jeton Vercel, on lit Vercel ; sinon (ou s'il ne répond pas) le compteur intégré au site prend le relais.
+  const vercel = isAnalyticsConfigured() ? await getAnalyticsReport(period, actualiser === "1") : null;
+  const site: SiteReport | null = vercel?.totals.ok ? null : await getSiteReport(period);
+  const report = site ?? vercel!;
 
   const head = (
     <header className="admHead">
       <div>
-        <span className="kickLine">Audience du site · Vercel Web Analytics</span>
+        <span className="kickLine">Audience du site</span>
         <h1 className="hd">Statistiques</h1>
       </div>
+      {site && (
+        <span className="anOnline"><i aria-hidden="true" /> {nf.format(site.online)} en ligne</span>
+      )}
     </header>
   );
 
-  if (!isAnalyticsConfigured()) {
-    return (
-      <>
-        {head}
-        <SetupGuide />
-      </>
-    );
-  }
-
-  const report = await getAnalyticsReport(period, actualiser === "1");
   const totals: Metrics | null = report.totals.ok ? report.totals.data : null;
   const prev: Metrics | null = report.previous.ok ? report.previous.data : null;
-  const perVisitor = totals && totals.visitors > 0 ? totals.pageviews / totals.visitors : totals ? 0 : null;
+  // Historique partiel : ses pages vues et ses listes ne sont pas connues jour par jour, on s'appuie alors sur le compteur seul.
+  const detail: Metrics | null = site?.history === "partiel" ? site.own : totals;
+  const browsers = site ? site.own.visitors : totals?.visitors;
+  const perVisitor = detail && detail.visitors > 0 ? detail.pageviews / detail.visitors : detail ? 0 : null;
   const prevPerVisitor = prev && prev.visitors > 0 ? prev.pageviews / prev.visitors : null;
   const updated = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Conakry" }).format(new Date(report.fetchedAt));
   const b = report.breakdowns;
@@ -207,16 +174,31 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       <div className="anGridPanels">
         <Panel title="Pages les plus vues" dim="requestPath" section={b.requestPath} linkPaths />
         <Panel title="Sources de trafic" dim="referrerHostname" section={b.referrerHostname} />
-        <Panel title="Pays" dim="country" section={b.country} />
-        <Panel title="Appareils" dim="deviceType" section={b.deviceType} />
-        <Panel title="Navigateurs" dim="browserName" section={b.browserName} />
-        <Panel title="Systèmes d'exploitation" dim="osName" section={b.osName} />
-        <Panel title="Événements personnalisés" dim="event" section={report.events} />
+        <Panel title="Pays" dim="country" section={b.country} total={detail?.visitors} />
+        <Panel title="Appareils" dim="deviceType" section={b.deviceType} total={detail?.visitors} />
+        <Panel title="Navigateurs" dim="browserName" section={b.browserName} total={browsers} />
+        <Panel title="Systèmes d'exploitation" dim="osName" section={b.osName} total={detail?.visitors} />
+        {!site && <Panel title="Événements personnalisés" dim="event" section={report.events} />}
       </div>
 
       <p className="anFoot mutedText">
-        Données Vercel Web Analytics du site en production, sans cookie. L&apos;espace rédaction n&apos;est pas compté. Comparaison avec la
-        période précédente de même durée. Les chiffres sont mis en cache 5 minutes.
+        {site ? (
+          <>
+            Visites comptées par le site lui-même, sans cookie, en temps réel
+            {site.firstView && <> depuis le {new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Africa/Conakry" }).format(new Date(site.firstView))}</>}.{" "}
+            {site.history && (
+              <>
+                Les visites du 18 au 22 décembre 2026 viennent du tableau de bord Vercel (relevé du 22 décembre) ; leurs navigateurs et
+                leurs pages vues par jour n&apos;ont pas été relevés
+                {site.history === "partiel" && ", et sur cette période seul leur nombre de visiteurs est ajouté"}.{" "}
+              </>
+            )}
+            Un visiteur qui revient un autre jour est compté à nouveau, comme chez Vercel.
+          </>
+        ) : (
+          <>Données Vercel Web Analytics du site en production, sans cookie, mises en cache 5 minutes.</>
+        )}{" "}
+        L&apos;espace rédaction n&apos;est pas compté.
       </p>
     </>
   );
