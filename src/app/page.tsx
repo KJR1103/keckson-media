@@ -63,6 +63,7 @@ export default async function Home() {
   return (
     <>
       <Header />
+      <PartnersTopBand />
       <Hero featured={featured} />
       {hasLive ? (
         <a href="/podcasts" className="tick isLive" aria-label="Voir les directs en cours">
@@ -80,7 +81,6 @@ export default async function Home() {
       ) : (
         <Ticker items={tickerItems} />
       )}
-      <PartnersTopBand />
       <main className="w" id="main-content">
         <Section kicker="À la une" title="Actualités" href="/actualites" linkLabel="Toutes les actualités">
           <CategoryNav />
