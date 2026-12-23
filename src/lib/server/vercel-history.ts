@@ -5,7 +5,7 @@ import type { SiteReport } from "./site-analytics";
 /**
  * Visites d'avant le compteur intégré, relevées sur le tableau de bord Vercel le 22 décembre 2026 à 23 h 50
  * (« 7 derniers jours »). Non relevés : pages vues par jour, navigateurs et lignes masquées dans les listes.
- * Le pic du 18 est déduit du total ; pays, appareils et systèmes sont convertis depuis les pourcentages affichés.
+ * Le pic du 18 est déduit du total ; appareils et systèmes sont convertis depuis les pourcentages affichés.
  */
 const TOTAL = { visitors: 146, pageviews: 328 };
 const DAYS: [string, number][] = [
@@ -15,7 +15,8 @@ const DAYS: [string, number][] = [
   ["2026-12-21", 10],
   ["2026-12-22", 12],
 ];
-const ROWS: Partial<Record<Dimension, [string, number][]>> = {
+/** [clé, visiteurs, pages vues si relevées] */
+const ROWS: Partial<Record<Dimension, [string, number, number?][]>> = {
   requestPath: [
     ["/", 46],
     ["/articles/le-melangeur-dopamine-3", 40],
@@ -26,7 +27,24 @@ const ROWS: Partial<Record<Dimension, [string, number][]>> = {
     ["/articles/opinel-12", 9],
   ],
   referrerHostname: [["facebook.com", 61], ["m.facebook.com", 23], ["lm.facebook.com", 11], ["google.com", 7]],
-  country: [["GN", 76], ["US", 39], ["CI", 4], ["DE", 4], ["FR", 4]],
+  // Relevé complet jusqu'à la Libye ; « Others » = le reste du total (3 visiteurs, 3 pages vues).
+  country: [
+    ["GN", 76, 196],
+    ["US", 39, 95],
+    ["CI", 4, 6],
+    ["DE", 4, 7],
+    ["FR", 4, 4],
+    ["SE", 4, 5],
+    ["CA", 3, 3],
+    ["GM", 2, 2],
+    ["IE", 2, 2],
+    ["CN", 1, 1],
+    ["EG", 1, 1],
+    ["ES", 1, 1],
+    ["GA", 1, 1],
+    ["LY", 1, 1],
+    ["Others", 3, 3],
+  ],
   deviceType: [["mobile", 112], ["desktop", 34]],
   osName: [["iOS", 79], ["Android", 34], ["Windows", 26], ["GNU/Linux", 4], ["Mac", 3]],
 };
@@ -49,8 +67,12 @@ export function withVercelHistory(report: SiteReport, period: Period): SiteRepor
       const current = breakdowns[dim];
       if (!current.ok) continue;
       const rows = new Map<string, Row>(current.data.map((r) => [r.key, r]));
-      for (const [key, v] of ROWS[dim]!) rows.set(key, { key, visitors: v + (rows.get(key)?.visitors ?? 0), pageviews: null });
-      breakdowns[dim] = { ok: true, data: [...rows.values()].sort((a, b) => b.visitors - a.visitors) };
+      for (const [key, v, views] of ROWS[dim]!) {
+        const own = rows.get(key);
+        const ownViews = own ? own.pageviews : 0;
+        rows.set(key, { key, visitors: v + (own?.visitors ?? 0), pageviews: views === undefined || ownViews === null ? null : views + ownViews });
+      }
+      breakdowns[dim] = { ok: true, data: [...rows.values()].sort((a, b) => Number(a.key === "Others") - Number(b.key === "Others") || b.visitors - a.visitors || (b.pageviews ?? 0) - (a.pageviews ?? 0)) };
     }
   }
 
